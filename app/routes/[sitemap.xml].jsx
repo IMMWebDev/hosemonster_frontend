@@ -1,36 +1,73 @@
 import {getSitemapIndex} from '@shopify/hydrogen';
+import {loader as shopifySitemap} from './sitemap.$type.$page[.xml]';
+import {loader as cmsSitemap} from './[sitemap-pages.xml]';
 
 /**
- * Sitemap index. `getSitemapIndex` builds the Shopify sitemap index
- * (products, collections, Shopify pages). We then inject the CMS sitemap
- * (`/sitemap-pages.xml`, the Strapi pages) so search engines find everything
- * from a single entry point.
+ * The sitemap: every indexable URL on the site in one <urlset> — products,
+ * collections, Shopify pages and the Strapi pages (Pages, Uses, Blogs).
+ *
+ * One list rather than an index of sitemaps. The site is a few hundred URLs at
+ * most, far under the 50,000 a sitemap may hold, and a single list is what
+ * people expect to see when they open /sitemap.xml or check it in Search
+ * Console.
+ *
+ * Built from the per-type sitemaps, so every rule lives in one place:
+ * sitemap.$type.$page[.xml].jsx (product URLs, collections only with a Strapi
+ * page, no hreflang) and [sitemap-pages.xml].jsx (no noindexed pages, no
+ * /search). Those URLs still work on their own.
  *
  * Shopify blogs and articles are left out: the blog lives in Strapi, and the
  * Hydrogen starter's /blogs routes are gone, so Shopify's auto-created "News"
  * blog would list a URL that 404s.
- * @param {Route.LoaderArgs}
+ *
+ * @param {Route.LoaderArgs} args
  */
-export async function loader({request, context: {storefront}}) {
-  const response = await getSitemapIndex({
-    storefront,
-    request,
-    types: ['products', 'pages', 'collections', 'metaObjects'],
-  });
+export async function loader({request, context}) {
+  const {storefront} = context;
 
-  const origin = new URL(request.url).origin;
-  const cmsSitemap = `<sitemap><loc>${origin}/sitemap-pages.xml</loc></sitemap>`;
+  // How many pages each Shopify type spans (250 URLs a page).
+  const index = await (
+    await getSitemapIndex({
+      storefront,
+      request,
+      types: ['products', 'pages', 'collections'],
+    })
+  ).text();
+  const shopifyPages = [
+    ...index.matchAll(/\/sitemap\/([a-z]+)\/(\d+)\.xml/gi),
+  ].map(([, type, page]) => ({type, page}));
 
-  let body = await response.text();
-  if (body.includes('</sitemapindex>')) {
-    body = body.replace('</sitemapindex>', `${cmsSitemap}</sitemapindex>`);
+  const sitemaps = await Promise.all([
+    ...shopifyPages.map((params) =>
+      shopifySitemap({request, params, context}).then((r) => r.text()),
+    ),
+    cmsSitemap({request, context}).then((r) => r.text()),
+  ]);
+
+  // Every <url> entry, once — a URL listed by two sources is kept once.
+  const seen = new Set();
+  const entries = [];
+  for (const xml of sitemaps) {
+    for (const [entry] of xml.matchAll(/<url>[\s\S]*?<\/url>/g)) {
+      const loc = entry.match(/<loc>([^<]*)<\/loc>/)?.[1]?.trim();
+      if (!loc || seen.has(loc)) continue;
+      seen.add(loc);
+      entries.push(entry);
+    }
   }
 
-  const headers = new Headers(response.headers);
-  headers.set('Cache-Control', `max-age=${60 * 60 * 24}`);
+  const body = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('\n')}
+</urlset>`;
 
-  return new Response(body, {status: response.status, headers});
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/xml',
+      'Cache-Control': `max-age=${60 * 60 * 24}`,
+    },
+  });
 }
 
 /** @typedef {import('./+types/[sitemap.xml]').Route} Route */
-/** @typedef {ReturnType<typeof useLoaderData<typeof loader>>} LoaderReturnData */
