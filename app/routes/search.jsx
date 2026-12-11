@@ -1,4 +1,4 @@
-import {useLoaderData} from 'react-router';
+import {redirect, useLoaderData} from 'react-router';
 import {Analytics} from '@shopify/hydrogen';
 import BlockManager from '~/components/cms/BlockManager';
 import {getModuleProducts} from '~/lib/module-products';
@@ -28,6 +28,20 @@ import {
  * renders what it is given. This route file wins over the $.jsx catch-all for
  * /search, which is why the CMS page is fetched here rather than there.
  */
+
+/**
+ * The term from ?q=. trim() alone keeps zero-width and other invisible format
+ * characters (U+200B, U+FEFF, soft hyphens) that come along with text pasted
+ * from PDFs and web pages — a "term" of only those searched for everything
+ * under an empty-looking title and chip.
+ *
+ * @param {URLSearchParams} searchParams
+ */
+function searchTerm(searchParams) {
+  return String(searchParams.get('q') ?? '')
+    .replace(/\p{Cf}/gu, '')
+    .trim();
+}
 
 /** Where the CMS page lives. Must match the Page's `path` in Strapi. */
 const SEARCH_PAGE_PATH = '/search';
@@ -101,8 +115,15 @@ export async function loader({request, context}) {
    */
   const isNavigation = request.headers.get('Sec-Fetch-Dest') === 'document';
 
-  if (url.searchParams.has('predictive') && !isNavigation) {
-    return predictiveSearch({url, context});
+  if (url.searchParams.has('predictive')) {
+    if (!isNavigation) return predictiveSearch({url, context});
+    /*
+     * A copied panel URL opened in the tab: drop the flag, or every link built
+     * from the address (sort, filters, pager, the term chip) would carry it
+     * and their client-side data requests would get the suggestions payload.
+     */
+    url.searchParams.delete('predictive');
+    throw redirect(`${url.pathname}${url.search}`);
   }
 
   const [search, cms] = await Promise.all([
@@ -142,9 +163,12 @@ export default function Search() {
         products={products}
         search={search}
       />
-      <Analytics.SearchView
-        data={{searchTerm: search?.term, searchResults: search?.products}}
-      />
+      {/* Only an actual search — not someone browsing every product. */}
+      {search?.term ? (
+        <Analytics.SearchView
+          data={{searchTerm: search.term, searchResults: search.products}}
+        />
+      ) : null}
     </>
   );
 }
@@ -231,7 +255,6 @@ const SEARCH_QUERY = `#graphql
       # only answer to the query.
       unavailableProducts: LAST
     ) {
-      totalCount
       productFilters {
         id
         label
@@ -305,6 +328,69 @@ const SEARCH_QUERY = `#graphql
         handle
         title
         trackingParameters
+      }
+    }
+  }
+  ${SEARCH_PRODUCT_FRAGMENT}
+`;
+
+/*
+ * /search with no term: every product, with the same filters, sort and pages
+ * as a search. An empty `query` makes Storefront search return the whole
+ * catalogue — the products half of SEARCH_QUERY, without the pages, articles
+ * and related collections that only mean something for a term.
+ */
+const BROWSE_QUERY = `#graphql
+  query BrowseSearch(
+    $country: CountryCode
+    $language: LanguageCode
+    $first: Int!
+    $sortKey: SearchSortKeys
+    $reverse: Boolean
+    $filters: [ProductFilter!]
+  ) @inContext(country: $country, language: $language) {
+    products: search(
+      query: ""
+      types: [PRODUCT]
+      first: $first
+      sortKey: $sortKey
+      reverse: $reverse
+      productFilters: $filters
+      unavailableProducts: LAST
+    ) {
+      productFilters {
+        id
+        label
+        type
+        values {
+          id
+          label
+          count
+          input
+        }
+      }
+      nodes {
+        ...SearchProduct
+        ... on Product {
+          availableForSale
+          variants(first: 100) {
+            nodes {
+              availableForSale
+            }
+          }
+          collections(first: 20) {
+            nodes {
+              handle
+              title
+            }
+          }
+        }
+      }
+    }
+    collectionNames: collections(first: 100) {
+      nodes {
+        handle
+        title
       }
     }
   }
@@ -421,7 +507,7 @@ function recountAvailability(facets, products) {
 async function regularSearch({url, context}) {
   const {storefront, strapi} = context;
   const searchParams = url.searchParams;
-  const term = String(searchParams.get('q') ?? '').trim();
+  const term = searchTerm(searchParams);
   const sort = sortFromSearchParams(searchParams, SEARCH_SORT_OPTIONS);
 
   const base = {
@@ -439,20 +525,10 @@ async function regularSearch({url, context}) {
 
   /*
    * The collections that have a CMS entry — the only ones whose page renders
-   * anything. Needed whether or not there is a term: an empty or failed search
-   * offers them as a way in.
+   * anything. A search that finds nothing, or fails, offers them as a way in,
+   * and only linkable ones are shown as related categories.
    */
   const linkableHandles = strapi.getCollectionHandles();
-
-  if (!term) {
-    return {
-      ...base,
-      browseCollections: await browseCollections({
-        storefront,
-        linkableHandles: await linkableHandles,
-      }).catch(() => []),
-    };
-  }
 
   /*
    * The whole result set in one query, then sliced — the same reasoning as the
@@ -462,21 +538,27 @@ async function regularSearch({url, context}) {
    * but that alone still cannot reach page 3 without walking pages 1 and 2.
    * Safe while the catalogue is 92 products; the warning below says when not.
    */
+  /*
+   * No term: the whole catalogue (BROWSE_QUERY), so the page opens on a
+   * product feed rather than an empty box. Same filters, sort and paging.
+   */
+  const variables = {
+    first: SEARCH_FETCH_LIMIT,
+    sortKey: sort.sortKey,
+    reverse: sort.reverse,
+    filters: filtersFromSearchParams(searchParams),
+  };
   let items;
   try {
-    const [response, cmsPages] = await Promise.all([
-      storefront.query(SEARCH_QUERY, {
-        variables: {
-          term,
-          first: SEARCH_FETCH_LIMIT,
-          sortKey: sort.sortKey,
-          reverse: sort.reverse,
-          filters: filtersFromSearchParams(searchParams),
-        },
-      }),
-      strapi.searchPages(term),
-    ]);
-    items = {...response, cmsPages};
+    if (term) {
+      const [response, cmsPages] = await Promise.all([
+        storefront.query(SEARCH_QUERY, {variables: {...variables, term}}),
+        strapi.searchPages(term),
+      ]);
+      items = {...response, cmsPages};
+    } else {
+      items = await storefront.query(BROWSE_QUERY, {variables});
+    }
   } catch (error) {
     console.error('[search] query failed:', error);
     return {
@@ -507,7 +589,7 @@ async function regularSearch({url, context}) {
 
   if (matched.length === SEARCH_FETCH_LIMIT) {
     console.warn(
-      `[search] "${term}" returned ${SEARCH_FETCH_LIMIT} products, the Storefront ` +
+      `[search] "${term || '(all products)'}" returned ${SEARCH_FETCH_LIMIT} products, the Storefront ` +
         `API's per-query maximum. Results beyond that are NOT shown; this route ` +
         `needs cursor pagination.`,
     );
@@ -527,11 +609,13 @@ async function regularSearch({url, context}) {
     handles.has(c.handle),
   );
 
-  const pages = mergePages({
-    shopifyPages: items.pages?.nodes ?? [],
-    cmsPages: items.cmsPages ?? [],
-    term,
-  });
+  const pages = term
+    ? mergePages({
+        shopifyPages: items.pages?.nodes ?? [],
+        cmsPages: items.cmsPages ?? [],
+        term,
+      })
+    : [];
 
   const articles = (items.articles?.nodes ?? []).map((a) => ({
     id: a.id,
@@ -671,7 +755,7 @@ const PREDICTIVE_SEARCH_QUERY = `#graphql
  */
 async function predictiveSearch({url, context}) {
   const {storefront, strapi} = context;
-  const term = String(url.searchParams.get('q') ?? '').trim();
+  const term = searchTerm(url.searchParams);
   const linkableHandles = strapi.getCollectionHandles();
 
   /*

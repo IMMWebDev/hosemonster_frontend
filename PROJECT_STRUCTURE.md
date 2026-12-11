@@ -111,7 +111,7 @@ Local values live in `.env` (gitignored). Deployed values go in Oxygen → **Cus
 4. **Preview:** `app/routes/page-preview.jsx` (`/page-preview?type=page&id=<documentId>&secret=…`) renders drafts; secret-gated, `noindex`.
 5. **404:** the root `ErrorBoundary` renders `NotFound` (from the `page-not-found` single type) for ANY 404, wrapped in `PageLayout` so it has header/footer.
 6. **Header/Footer:** root loader fetches the `header`/`footer` single types; `Header`/`Footer` render their text (nav still Shopify menus for now).
-7. **Sitemap:** `app/routes/[sitemap-pages.xml].jsx` lists published Strapi pages; injected into the Shopify index in `[sitemap.xml].jsx` and advertised in `[robots.txt].jsx`.
+7. **Sitemap:** `[sitemap.xml].jsx` is one flat list of every indexable URL, merged from the Shopify product/collection/page sitemaps (`sitemap.$type.$page[.xml].jsx`) and the Strapi pages (`[sitemap-pages.xml].jsx`); it's the only `Sitemap:` in `[robots.txt].jsx`. The per-type sitemap URLs still work on their own.
 
 ## Routing
 
@@ -143,4 +143,3 @@ npm run build
 - Strapi-driven redirects
 - Whether the CMS should own `/` (homepage is currently the Shopify skeleton)
 - A Workers-compatible HTML sanitizer for the WYSIWYG module
-- Trimming the Shopify sitemap's locale list (`EN-US/EN-CA/FR-CA`) to the single active locale

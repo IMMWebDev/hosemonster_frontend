@@ -85,4 +85,3 @@ ${sitemapUrl ? `Sitemap: ${sitemapUrl}` : ''}`;
 }
 
 /** @typedef {import('./+types/[robots.txt]').Route} Route */
-/** @typedef {ReturnType<typeof useLoaderData<typeof loader>>} LoaderReturnData */

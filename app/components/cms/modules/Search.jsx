@@ -18,6 +18,7 @@ import {
   SEARCH_SORT_OPTIONS,
   clearFilters,
   withSort,
+  withoutTerm,
 } from '~/lib/collection-filters';
 import {
   CONTACT_PATH,
@@ -115,14 +116,30 @@ export default function Search({data, search, baseUrl}) {
     (f) => (f.values ?? []).length > 0,
   );
   /*
-   * Not on error: products is null then, and the listing would say "No
-   * products match these filters" — blaming the filters for an outage.
+   * With or without a term: no term lists every product (the loader's browse
+   * query), so the page opens on a feed. Not on error: products is null then,
+   * and the listing would say "No products match these filters" — blaming the
+   * filters for an outage.
    */
-  const showListing =
-    Boolean(term) && !error && (productTotal > 0 || hasFilters);
+  const showListing = !error && (productTotal > 0 || hasFilters);
   const relatedCount = collections.length + pages.length + articles.length;
   const nothingFound =
     Boolean(term) && !error && !showListing && relatedCount === 0;
+  /*
+   * No term and nothing to list — only if the catalogue were ever empty, or
+   * Storefront search(query: "") stopped returning it. The categories the
+   * loader fetches for this case are the way in, rather than a blank page.
+   */
+  const emptyBrowse = !term && !error && !showListing;
+  /*
+   * With no term there's nothing for "Relevance" to rank against, so the
+   * default reads "Featured" — same value and order, only the label.
+   */
+  const sortOptions = term
+    ? SEARCH_SORT_OPTIONS
+    : SEARCH_SORT_OPTIONS.map((option, i) =>
+        i === 0 ? {...option, label: 'Featured'} : option,
+      );
 
   return (
     <div {...trackingRoot} className={styles.page}>
@@ -240,6 +257,7 @@ export default function Search({data, search, baseUrl}) {
                       collections,
                       pages,
                       articles,
+                      hasFilters,
                     })}{' '}
                     <strong className={styles.term}>“{term}”</strong>
                   </>
@@ -325,7 +343,7 @@ export default function Search({data, search, baseUrl}) {
             <div className={styles.head}>
               <h2 className={styles.sectionHeading}>Products</h2>
               <SortSelect
-                options={SEARCH_SORT_OPTIONS}
+                options={sortOptions}
                 value={activeSort}
                 onChange={(value) =>
                   go(withSort(searchParams, value, SEARCH_SORT_OPTIONS))
@@ -349,18 +367,22 @@ export default function Search({data, search, baseUrl}) {
                 searchParams={searchParams}
                 onChange={go}
                 summaryRef={summaryRef}
+                term={term}
+                // Back to every product; filters and sort stay, page 1.
+                onClearTerm={() => go(withoutTerm(searchParams))}
               />
 
               {/*
-                Keyed by the total so a new count remounts it, and a live
-                region added with its text already in place stays quiet. The
-                status line under the search box announces that count, so
-                without the key a filter change was read out twice. A page
-                change keeps the same total, so this line still announces
-                "Showing 13–24 of 55".
+                During a search, keyed by the total so a new count remounts
+                it, and a live region added with its text already in place
+                stays quiet: the status line under the box announces that
+                count, so without the key a filter change was read out twice.
+                A page change keeps the same total, so this line still
+                announces "Showing 13–24 of 55". With no term the status line
+                is static text, so no key — this line announces the count.
               */}
               <ResultsSummary
-                key={productTotal}
+                key={term ? productTotal : undefined}
                 ref={summaryRef}
                 total={productTotal}
                 pagination={pagination}
@@ -384,11 +406,15 @@ export default function Search({data, search, baseUrl}) {
                   <ProductGrid
                     products={products.nodes}
                     hrefFor={(product) =>
-                      urlWithTrackingParams({
-                        baseUrl: pathFor(product.handle),
-                        trackingParams: product.trackingParameters,
-                        term,
-                      })
+                      // Search's tracking parameters only for a search; a
+                      // browsed product links to its plain URL.
+                      term
+                        ? urlWithTrackingParams({
+                            baseUrl: pathFor(product.handle),
+                            trackingParams: product.trackingParameters,
+                            term,
+                          })
+                        : pathFor(product.handle)
                     }
                   />
                   <Pager
@@ -420,16 +446,12 @@ export default function Search({data, search, baseUrl}) {
       ) : null}
 
       {/*
-        The empty page, a search that found nothing, and a failed search all
-        get somewhere to go next. The loader fetches the categories for the
-        failed case too.
+        A search that found nothing, a failed search, and an empty catalogue
+        get somewhere to go next. The ordinary empty page doesn't: it lists
+        every product instead.
       */}
-      {nothingFound || !term || error ? (
-        <Suggestions
-          nothingFound={nothingFound}
-          categories={browseCollections}
-          showHelp={nothingFound || Boolean(error)}
-        />
+      {nothingFound || error || emptyBrowse ? (
+        <Suggestions nothingFound={nothingFound} categories={browseCollections} />
       ) : null}
     </div>
   );
@@ -448,24 +470,17 @@ function RelatedGroup({label, children}) {
 }
 
 /**
- * What to do next — on the empty page, and after a search that found nothing.
+ * What to do next — after a search that found nothing, a failed search, or
+ * (in theory) an empty catalogue. Always ends with the contact line.
  *
  * @param {{
  *   nothingFound: boolean,
  *   categories: Array<{id: string, handle: string, title: string}>,
- *   showHelp: boolean,
  * }} props
  */
-function Suggestions({nothingFound, categories, showHelp}) {
+function Suggestions({nothingFound, categories}) {
   const trackId = useTrackId();
   const hasAnything = categories.length > 0;
-
-  /*
-   * Nothing to say — the category fetch came back empty and there's no help
-   * line to show. Rendering the section anyway left 128px of blank white
-   * under the panel.
-   */
-  if (!nothingFound && !hasAnything && !showHelp) return null;
 
   return (
     <section className={styles.section}>
@@ -483,45 +498,41 @@ function Suggestions({nothingFound, categories, showHelp}) {
 
         {hasAnything ? (
           <div className={styles.suggestionGrid}>
-            {categories.length > 0 ? (
-              <SuggestionGroup
-                title="Shop by category"
-                level={nothingFound ? 'h3' : 'h2'}
-              >
-                <SearchChips
-                  label="Categories"
-                  trackRole="suggested-category"
-                  items={categories.map((c) => ({
-                    key: c.id,
-                    label: c.title,
-                    to: `/collections/${c.handle}`,
-                  }))}
-                />
-              </SuggestionGroup>
-            ) : null}
+            <SuggestionGroup
+              title="Shop by category"
+              level={nothingFound ? 'h3' : 'h2'}
+            >
+              <SearchChips
+                label="Categories"
+                trackRole="suggested-category"
+                items={categories.map((c) => ({
+                  key: c.id,
+                  label: c.title,
+                  to: `/collections/${c.handle}`,
+                }))}
+              />
+            </SuggestionGroup>
           </div>
         ) : null}
 
-        {showHelp ? (
-          <p className={styles.help}>
-            Can’t find what you need?{' '}
-            <Link
-              to={CONTACT_PATH}
-              className={styles.helpLink}
-              data-track-id={trackId('contact')}
-            >
-              Contact us
-            </Link>
-          </p>
-        ) : null}
+        <p className={styles.help}>
+          Can’t find what you need?{' '}
+          <Link
+            to={CONTACT_PATH}
+            className={styles.helpLink}
+            data-track-id={trackId('contact')}
+          >
+            Contact us
+          </Link>
+        </p>
       </div>
     </section>
   );
 }
 
 /**
- * An h3 under "Try another search"; otherwise an h2, so the empty page's
- * outline doesn't jump from the h1 straight to an h3.
+ * An h3 under "Try another search"; otherwise (a failed search, or an empty
+ * catalogue) an h2, so the outline doesn't jump from the h1 straight to an h3.
  *
  * @param {{title: string, level: 'h2' | 'h3', children: React.ReactNode}} props
  */
@@ -537,11 +548,18 @@ function SuggestionGroup({title, level: Heading, children}) {
 /**
  * The lead-in to the results line: "55 products and 1 page for",
  * "1 product, 2 categories and 1 page for", or "No results for" — the term
- * follows it.
+ * follows it. When filters narrowed a real result to nothing it says so,
+ * rather than blaming the term.
  *
- * @param {{productTotal: number, collections: any[], pages: any[], articles: any[]}} args
+ * @param {{productTotal: number, collections: any[], pages: any[], articles: any[], hasFilters?: boolean}} args
  */
-function describeResults({productTotal, collections, pages, articles}) {
+function describeResults({
+  productTotal,
+  collections,
+  pages,
+  articles,
+  hasFilters,
+}) {
   const parts = [
     [productTotal, 'product', 'products'],
     [collections.length, 'category', 'categories'],
@@ -551,7 +569,9 @@ function describeResults({productTotal, collections, pages, articles}) {
     .filter(([n]) => n > 0)
     .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
 
-  if (parts.length === 0) return 'No results for';
+  if (parts.length === 0) {
+    return hasFilters ? 'No products match these filters for' : 'No results for';
+  }
 
   const list =
     parts.length === 1

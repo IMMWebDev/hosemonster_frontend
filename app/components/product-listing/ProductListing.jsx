@@ -55,7 +55,17 @@ export function useFocusAfterChange(searchParams) {
     const getTarget = pendingRef.current;
     if (!getTarget) return;
     pendingRef.current = null;
-    getTarget()?.focus();
+    const target = getTarget();
+    if (target) {
+      target.focus();
+      return;
+    }
+    /*
+     * Not there yet: a sibling that remounts in this same commit (Search's
+     * keyed ResultsSummary) only gets its ref after this effect has run. Look
+     * again once the commit has finished — still before paint.
+     */
+    queueMicrotask(() => getTarget()?.focus());
   }, [key]);
 
   return useCallback((getTarget) => {
@@ -262,26 +272,47 @@ function Facet({facet, searchParams, onChange}) {
  *
  * The rail already shows what is ticked, but on a phone the rail is above the
  * grid and scrolled out of sight. The chips restate every active filter right where the results are,
- * each with one-tap removal. Renders nothing when no filter is on.
+ * each with one-tap removal. Renders nothing when no filter is on and there's
+ * no search term.
  *
  * A chip takes itself away when pressed, so focus moves on: to the next chip,
  * the previous one when it was the last, or — with none left — to
  * `summaryRef`, the results count.
+ *
+ * On /search the term gets a chip too, first in the row, when `onClearTerm`
+ * is passed. Removing it clears only the search (focus goes to the first
+ * filter chip, else `summaryRef`); "Clear all" stays filters-only.
  *
  * @param {{
  *   facets: Array<object>,
  *   searchParams: URLSearchParams,
  *   onChange: (next: URLSearchParams) => void,
  *   summaryRef?: import('react').RefObject<HTMLElement>,
+ *   term?: string,
+ *   onClearTerm?: () => void,
  * }} props
  */
-export function ActiveFilters({facets, searchParams, onChange, summaryRef}) {
+export function ActiveFilters({
+  facets,
+  searchParams,
+  onChange,
+  summaryRef,
+  term,
+  onClearTerm,
+}) {
   const trackId = useTrackId();
   const focusAfterChange = useFocusAfterChange(searchParams);
   // The chip buttons by filter, to find the neighbour once the list re-renders.
   const chipRefs = useRef(/** @type {Map<string, HTMLElement>} */ (new Map()));
   const chips = activeFilterLabels(facets, searchParams);
-  if (chips.length === 0) return null;
+  /*
+   * /search passes its term: the search narrows the list like a filter does,
+   * so it gets a chip too, first in the row. Removing it clears only the
+   * search — the filters and sort stay. "Clear all" stays filters-only, so
+   * clearing filters never throws away what someone typed.
+   */
+  const searchTerm = onClearTerm ? term?.trim() : '';
+  if (chips.length === 0 && !searchTerm) return null;
 
   /** @param {string | undefined} raw */
   const focusChipOrSummary = (raw) =>
@@ -293,6 +324,38 @@ export function ActiveFilters({facets, searchParams, onChange, summaryRef}) {
   return (
     <div className={styles.chips}>
       <ul className={styles.chipList} role="list" aria-label="Active filters">
+        {searchTerm ? (
+          <li>
+            <button
+              type="button"
+              className={styles.chip}
+              onClick={() => {
+                // The first filter chip, if any, else the results summary.
+                focusChipOrSummary(chips[0]?.raw);
+                onClearTerm();
+              }}
+              aria-label={`Remove search: ${searchTerm}`}
+              data-track-id={trackId('remove-search-term')}
+            >
+              {/* Whatever was typed — a pasted URL or part string can be
+                  one long word, so it may break anywhere to stay inside
+                  the column. */}
+              <span className={styles.chipTerm}>“{searchTerm}”</span>
+              <svg
+                className={styles.chipIcon}
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 3l6 6M9 3l-6 6"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </li>
+        ) : null}
         {chips.map((chip, index) => (
           <li key={chip.raw}>
             <button

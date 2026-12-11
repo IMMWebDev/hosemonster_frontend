@@ -620,6 +620,13 @@ a.pagerStep:hover {
   margin: 0;
 }
 
+/* The search-term chip's text: free-typed, so it may wrap mid-word rather
+ * than push the chip (and its ×) past the column. */
+.chipTerm {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
