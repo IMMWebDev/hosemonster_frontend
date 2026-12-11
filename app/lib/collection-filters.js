@@ -318,6 +318,19 @@ export function clearFilters(searchParams) {
   return next;
 }
 
+/**
+ * Search params with the search term removed — the term chip's ×. Filters
+ * and sort stay; back to page one, as for any change to which products show.
+ *
+ * @param {URLSearchParams} searchParams
+ */
+export function withoutTerm(searchParams) {
+  const next = new URLSearchParams(searchParams);
+  next.delete('q');
+  clearPaging(next);
+  return next;
+}
+
 /*
  * Back to page one.
  *

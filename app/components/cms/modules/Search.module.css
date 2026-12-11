@@ -243,11 +243,6 @@
   opacity: 1;
 }
 
-/* WebKit's own cancel "×" would crowd the button — hidden. */
-.searchInput::-webkit-search-cancel-button {
-  appearance: none;
-}
-
 /* The focus ring is the pill's border (above). */
 .searchInput:focus-visible {
   outline: none;
@@ -388,7 +383,7 @@
 
 /*
  * -----------------------------------------------------------------------------
- * SUGGESTIONS — the empty page, and a search that found nothing
+ * SUGGESTIONS — a search that found nothing, or failed
  * -----------------------------------------------------------------------------
  */
 
@@ -464,8 +459,9 @@ a.helpLink:hover {
  *
  * The copy column goes full width at this breakpoint. Hero Search's heading is
  * editor copy with deliberate line breaks, so it never reaches the clear right
- * side of a horizontal scrim; this one is "Results for “whatever was typed”",
- * which at 700–1099px could run white text onto the unscrimmed photo. A
+ * side of a horizontal scrim. Here the heading is editor copy of unknown
+ * length, and the results line under the box carries whatever was typed, so
+ * at 700–1099px either could run white text onto the unscrimmed photo. A
  * vertical scrim covers the whole width.
  */
 @media (max-width: 1099px) {

@@ -48,4 +48,3 @@ export async function loader({request, params, context}) {
 }
 
 /** @typedef {import('./+types/sitemap.$type.$page[.xml]').Route} Route */
-/** @typedef {ReturnType<typeof useLoaderData<typeof loader>>} LoaderReturnData */

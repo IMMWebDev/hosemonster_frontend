@@ -41,7 +41,8 @@ const MIN_DROPDOWN_HEIGHT = 240;
  * steered by hand — see handleKeyDown.
  *
  * Styling of the bar itself stays with each module, passed in `classNames`,
- * so each can match its own design; this owns the behaviour and the dropdown.
+ * so each can match its own design; this owns the behaviour, the × clear
+ * button and the dropdown.
  * Before hydration it is a plain GET form to /search, as before.
  *
  * @param {{
@@ -231,6 +232,24 @@ export default function SearchBox({
     setOpen(true);
   }
 
+  /*
+   * The × in the box: empties it so a new term can be typed. Only the text —
+   * on /search the active search is removed with its chip above the results,
+   * so the page doesn't change under someone who just wants to retype.
+   *
+   * Phones go straight to the full-screen sheet, empty, where typing happens
+   * anyway; focusing the inline box would pop the keyboard for a box the next
+   * keystroke leaves.
+   */
+  function handleClear() {
+    setValue('');
+    if (inputRef.current) inputRef.current.value = '';
+    cancel();
+    setOpen(false);
+    if (isPhone()) openPhoneSheet('');
+    else focusInputQuietly();
+  }
+
   function handleKeyDown(event) {
     const fromResults = Boolean(dropdownRef.current?.contains(event.target));
 
@@ -291,7 +310,7 @@ export default function SearchBox({
         method="get"
         action={SEARCH_PATH}
         role="search"
-        className={classNames.form}
+        className={`${classNames.form} ${styles.form}`}
         onSubmit={() => setOpen(false)}
       >
         <label htmlFor={inputId} className="sr-only">
@@ -334,6 +353,24 @@ export default function SearchBox({
           onChange={handleChange}
           onKeyDown={handleKeyDown}
         />
+        {value ? (
+          <button
+            type="button"
+            className={styles.clear}
+            onClick={handleClear}
+            aria-label="Clear search"
+            data-track-id={trackId('search-clear')}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+              <path
+                d="M3 3l6 6M9 3l-6 6"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        ) : null}
         <button
           ref={submitRef}
           type="submit"

@@ -1,10 +1,8 @@
 /**
- * Sitemap for Strapi CMS pages.
- *
- * Hydrogen's built-in sitemap ([sitemap.xml].jsx → getSitemapIndex) only covers
- * Shopify resources (products, collections, Shopify pages). The CMS pages
- * served by the catch-all route ($.jsx) are invisible to it, so we emit a
- * separate <urlset> here and reference it from robots.txt. Covers Pages, the
+ * Sitemap for Strapi CMS pages — the half of /sitemap.xml that Shopify can't
+ * see: the pages served by the catch-all route ($.jsx). [sitemap.xml].jsx
+ * merges these <url> entries with Shopify's into one list; this URL still
+ * works on its own for anything that already points at it. Covers Pages, the
  * Uses collection type (the pages under /uses/) and the Blogs collection type
  * (the posts under /blogs/). Resilient by design:
  * if Strapi is unreachable or empty, it returns a valid (possibly empty) sitemap

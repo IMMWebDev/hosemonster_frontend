@@ -1,6 +1,7 @@
 /*
- * The type-ahead dropdown under a page search box — see SearchBox.jsx. The bar
- * itself is styled by the module that uses it; this is only the dropdown.
+ * The type-ahead dropdown under a page search box, plus the bar's × clear
+ * button — see SearchBox.jsx. The pill itself is styled by the module that
+ * uses it; this file has the dropdown and the ×'s placement.
  *
  * Portalled to <body> and positioned in document coordinates by the component,
  * so it scrolls with the page and escapes the hero panels' `overflow: clip`.
@@ -47,6 +48,77 @@
 
 @media (prefers-reduced-motion: reduce) {
   .inner {
+    transition: none;
+  }
+}
+
+/*
+ * The bar's own additions. The module that uses the box styles the pill; these
+ * only position the clear button, so they work in Search and Hero Search alike.
+ */
+.form {
+  position: relative; /* anchors .clear on phones */
+}
+
+/* The browser's own cancel × (Chrome, Edge, Safari) would sit next to ours. */
+.form input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+/* × to empty the box — inside the pill, just before the submit button. */
+.clear {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-default),
+    color var(--duration-fast) var(--ease-default);
+}
+
+.clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.clear:hover {
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+}
+
+.clear:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 0;
+}
+
+/*
+ * Phones: the pill splits — the field on one row, the button full width below
+ * (both modules, at 499px). The × moves into the field's row, over its right
+ * end, and the field keeps room for it so text never runs underneath.
+ */
+@media (max-width: 499px) {
+  .clear {
+    position: absolute;
+    top: calc((var(--button-height) - 32px) / 2);
+    right: var(--space-3);
+    margin: 0;
+  }
+
+  .form input[type='search'] {
+    padding-right: calc(32px + var(--space-3) * 2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clear {
     transition: none;
   }
 }

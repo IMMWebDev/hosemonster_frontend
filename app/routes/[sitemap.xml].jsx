@@ -37,9 +37,24 @@ export async function loader({request, context}) {
     ...index.matchAll(/\/sitemap\/([a-z]+)\/(\d+)\.xml/gi),
   ].map(([, type, page]) => ({type, page}));
 
+  /*
+   * One source failing drops only its own URLs, not the whole sitemap — and
+   * the result is then cached briefly so the gap is filled on the next fetch
+   * rather than a day later. The Strapi half already never throws.
+   */
+  let incomplete = false;
   const sitemaps = await Promise.all([
     ...shopifyPages.map((params) =>
-      shopifySitemap({request, params, context}).then((r) => r.text()),
+      shopifySitemap({request, params, context})
+        .then((r) => {
+          if (!r.ok) throw new Error(`status ${r.status}`);
+          return r.text();
+        })
+        .catch((error) => {
+          console.error('[sitemap] Shopify sitemap failed:', params, error);
+          incomplete = true;
+          return '';
+        }),
     ),
     cmsSitemap({request, context}).then((r) => r.text()),
   ]);
@@ -65,7 +80,7 @@ ${entries.join('\n')}
     status: 200,
     headers: {
       'Content-Type': 'application/xml',
-      'Cache-Control': `max-age=${60 * 60 * 24}`,
+      'Cache-Control': `max-age=${incomplete ? 60 * 5 : 60 * 60 * 24}`,
     },
   });
 }
