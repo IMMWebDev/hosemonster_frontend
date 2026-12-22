@@ -1176,7 +1176,7 @@ export type RegularSearchQueryVariables = StorefrontAPI.Exact<{
 }>;
 
 export type RegularSearchQuery = {
-  products: Pick<StorefrontAPI.SearchResultItemConnection, 'totalCount'> & {
+  products: {
     productFilters: Array<
       Pick<StorefrontAPI.Filter, 'id' | 'label' | 'type'> & {
         values: Array<
@@ -1244,6 +1244,64 @@ export type RegularSearchQuery = {
       >
     >;
   }>;
+};
+
+export type BrowseSearchQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+  first: StorefrontAPI.Scalars['Int']['input'];
+  sortKey?: StorefrontAPI.InputMaybe<StorefrontAPI.SearchSortKeys>;
+  reverse?: StorefrontAPI.InputMaybe<StorefrontAPI.Scalars['Boolean']['input']>;
+  filters?: StorefrontAPI.InputMaybe<
+    Array<StorefrontAPI.ProductFilter> | StorefrontAPI.ProductFilter
+  >;
+}>;
+
+export type BrowseSearchQuery = {
+  products: {
+    productFilters: Array<
+      Pick<StorefrontAPI.Filter, 'id' | 'label' | 'type'> & {
+        values: Array<
+          Pick<StorefrontAPI.FilterValue, 'id' | 'label' | 'count' | 'input'>
+        >;
+      }
+    >;
+    nodes: Array<
+      {__typename: 'Product'} & Pick<
+        StorefrontAPI.Product,
+        'availableForSale' | 'id' | 'handle' | 'title' | 'trackingParameters'
+      > & {
+          variants: {
+            nodes: Array<
+              Pick<StorefrontAPI.ProductVariant, 'availableForSale'>
+            >;
+          };
+          collections: {
+            nodes: Array<Pick<StorefrontAPI.Collection, 'handle' | 'title'>>;
+          };
+          seo: Pick<StorefrontAPI.Seo, 'description'>;
+          featuredImage?: StorefrontAPI.Maybe<
+            Pick<
+              StorefrontAPI.Image,
+              'id' | 'altText' | 'url' | 'width' | 'height'
+            >
+          >;
+          priceRange: {
+            minVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+            maxVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+          };
+        }
+    >;
+  };
+  collectionNames: {
+    nodes: Array<Pick<StorefrontAPI.Collection, 'handle' | 'title'>>;
+  };
 };
 
 export type PredictiveSearchQueryVariables = StorefrontAPI.Exact<{
@@ -1349,9 +1407,13 @@ interface GeneratedQueryTypes {
     return: ProductCollectionProductsQuery;
     variables: ProductCollectionProductsQueryVariables;
   };
-  '#graphql\n  query RegularSearch(\n    $country: CountryCode\n    $language: LanguageCode\n    $term: String!\n    $first: Int!\n    $sortKey: SearchSortKeys\n    $reverse: Boolean\n    $filters: [ProductFilter!]\n  ) @inContext(country: $country, language: $language) {\n    products: search(\n      query: $term\n      types: [PRODUCT]\n      first: $first\n      sortKey: $sortKey\n      reverse: $reverse\n      productFilters: $filters\n      # Partial last word: "dechlorin" finds "dechlorination". Without it a\n      # search typed quickly and submitted early finds nothing.\n      prefix: LAST\n      # Out-of-stock products last, not hidden. This catalogue is equipment\n      # people order ahead; hiding a gauge because it is back-ordered hides the\n      # only answer to the query.\n      unavailableProducts: LAST\n    ) {\n      totalCount\n      productFilters {\n        id\n        label\n        type\n        values {\n          id\n          label\n          count\n          input\n        }\n      }\n      nodes {\n        ...SearchProduct\n        ... on Product {\n          # For the collection filter, which the route applies itself, and the\n          # availability counts it redoes.\n          availableForSale\n          variants(first: 100) {\n            nodes {\n              availableForSale\n            }\n          }\n          collections(first: 20) {\n            nodes {\n              handle\n              title\n            }\n          }\n        }\n      }\n    }\n    pages: search(query: $term, types: [PAGE], first: 10, prefix: LAST) {\n      nodes {\n        ... on Page {\n          __typename\n          id\n          handle\n          title\n          trackingParameters\n        }\n      }\n    }\n    articles: search(query: $term, types: [ARTICLE], first: 10, prefix: LAST) {\n      nodes {\n        ... on Article {\n          __typename\n          id\n          handle\n          title\n          trackingParameters\n          blog {\n            handle\n          }\n        }\n      }\n    }\n    # Names for the collection filter, including a ticked collection that no\n    # longer has any results (it stays listed so it can be unticked).\n    collectionNames: collections(first: 100) {\n      nodes {\n        handle\n        title\n      }\n    }\n    # The regular search query cannot return collections, so the predictive\n    # endpoint supplies them. "gauge" should surface the Gauges collection as\n    # well as fifty-odd gauges.\n    related: predictiveSearch(query: $term, types: [COLLECTION], limit: 6) {\n      collections {\n        id\n        handle\n        title\n        trackingParameters\n      }\n    }\n  }\n  #graphql\n  fragment SearchProduct on Product {\n    __typename\n    id\n    handle\n    title\n    trackingParameters\n    seo {\n      description\n    }\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n      maxVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n  }\n\n': {
+  '#graphql\n  query RegularSearch(\n    $country: CountryCode\n    $language: LanguageCode\n    $term: String!\n    $first: Int!\n    $sortKey: SearchSortKeys\n    $reverse: Boolean\n    $filters: [ProductFilter!]\n  ) @inContext(country: $country, language: $language) {\n    products: search(\n      query: $term\n      types: [PRODUCT]\n      first: $first\n      sortKey: $sortKey\n      reverse: $reverse\n      productFilters: $filters\n      # Partial last word: "dechlorin" finds "dechlorination". Without it a\n      # search typed quickly and submitted early finds nothing.\n      prefix: LAST\n      # Out-of-stock products last, not hidden. This catalogue is equipment\n      # people order ahead; hiding a gauge because it is back-ordered hides the\n      # only answer to the query.\n      unavailableProducts: LAST\n    ) {\n      productFilters {\n        id\n        label\n        type\n        values {\n          id\n          label\n          count\n          input\n        }\n      }\n      nodes {\n        ...SearchProduct\n        ... on Product {\n          # For the collection filter, which the route applies itself, and the\n          # availability counts it redoes.\n          availableForSale\n          variants(first: 100) {\n            nodes {\n              availableForSale\n            }\n          }\n          collections(first: 20) {\n            nodes {\n              handle\n              title\n            }\n          }\n        }\n      }\n    }\n    pages: search(query: $term, types: [PAGE], first: 10, prefix: LAST) {\n      nodes {\n        ... on Page {\n          __typename\n          id\n          handle\n          title\n          trackingParameters\n        }\n      }\n    }\n    articles: search(query: $term, types: [ARTICLE], first: 10, prefix: LAST) {\n      nodes {\n        ... on Article {\n          __typename\n          id\n          handle\n          title\n          trackingParameters\n          blog {\n            handle\n          }\n        }\n      }\n    }\n    # Names for the collection filter, including a ticked collection that no\n    # longer has any results (it stays listed so it can be unticked).\n    collectionNames: collections(first: 100) {\n      nodes {\n        handle\n        title\n      }\n    }\n    # The regular search query cannot return collections, so the predictive\n    # endpoint supplies them. "gauge" should surface the Gauges collection as\n    # well as fifty-odd gauges.\n    related: predictiveSearch(query: $term, types: [COLLECTION], limit: 6) {\n      collections {\n        id\n        handle\n        title\n        trackingParameters\n      }\n    }\n  }\n  #graphql\n  fragment SearchProduct on Product {\n    __typename\n    id\n    handle\n    title\n    trackingParameters\n    seo {\n      description\n    }\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n      maxVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n  }\n\n': {
     return: RegularSearchQuery;
     variables: RegularSearchQueryVariables;
+  };
+  '#graphql\n  query BrowseSearch(\n    $country: CountryCode\n    $language: LanguageCode\n    $first: Int!\n    $sortKey: SearchSortKeys\n    $reverse: Boolean\n    $filters: [ProductFilter!]\n  ) @inContext(country: $country, language: $language) {\n    products: search(\n      query: ""\n      types: [PRODUCT]\n      first: $first\n      sortKey: $sortKey\n      reverse: $reverse\n      productFilters: $filters\n      unavailableProducts: LAST\n    ) {\n      productFilters {\n        id\n        label\n        type\n        values {\n          id\n          label\n          count\n          input\n        }\n      }\n      nodes {\n        ...SearchProduct\n        ... on Product {\n          availableForSale\n          variants(first: 100) {\n            nodes {\n              availableForSale\n            }\n          }\n          collections(first: 20) {\n            nodes {\n              handle\n              title\n            }\n          }\n        }\n      }\n    }\n    collectionNames: collections(first: 100) {\n      nodes {\n        handle\n        title\n      }\n    }\n  }\n  #graphql\n  fragment SearchProduct on Product {\n    __typename\n    id\n    handle\n    title\n    trackingParameters\n    seo {\n      description\n    }\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n      maxVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n  }\n\n': {
+    return: BrowseSearchQuery;
+    variables: BrowseSearchQueryVariables;
   };
   '#graphql\n  query PredictiveSearch(\n    $country: CountryCode\n    $language: LanguageCode\n    $term: String!\n    $limit: Int!\n  ) @inContext(country: $country, language: $language) {\n    predictiveSearch(\n      query: $term\n      limit: $limit\n      limitScope: EACH\n      types: [QUERY, PRODUCT, COLLECTION, PAGE, ARTICLE]\n      # SKU added to the default four, so a part number typed into the panel\n      # finds its product — the hero\'s placeholder invites exactly that.\n      searchableFields: [TITLE, PRODUCT_TYPE, VARIANTS_TITLE, VENDOR, VARIANTS_SKU]\n      unavailableProducts: LAST\n    ) {\n      queries {\n        text\n        trackingParameters\n      }\n      products {\n        id\n        handle\n        title\n        trackingParameters\n        featuredImage {\n          url\n          altText\n          width\n          height\n        }\n        priceRange {\n          minVariantPrice {\n            amount\n            currencyCode\n          }\n          maxVariantPrice {\n            amount\n            currencyCode\n          }\n        }\n      }\n      collections {\n        id\n        handle\n        title\n        trackingParameters\n      }\n      pages {\n        id\n        handle\n        title\n        trackingParameters\n      }\n      articles {\n        id\n        handle\n        title\n        trackingParameters\n        blog {\n          handle\n        }\n      }\n    }\n    # Predictive search returns no total. This is the count the panel\'s\n    # "View all 55 results" button quotes, from the same query the /search page\n    # runs, so the number it promises is the number the page shows.\n    total: search(\n      query: $term\n      types: [PRODUCT]\n      first: 1\n      prefix: LAST\n      unavailableProducts: LAST\n    ) {\n      totalCount\n    }\n  }\n': {
     return: PredictiveSearchQuery;

@@ -4,7 +4,7 @@
  * merges these <url> entries with Shopify's into one list; this URL still
  * works on its own for anything that already points at it. Covers Pages, the
  * Uses collection type (the pages under /uses/) and the Blogs collection type
- * (the posts under /blogs/). Resilient by design:
+ * (the posts under /blog/). Resilient by design:
  * if Strapi is unreachable or empty, it returns a valid (possibly empty) sitemap
  * rather than erroring.
  *

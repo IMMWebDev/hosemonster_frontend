@@ -37,11 +37,18 @@ import {LINK_POPULATE} from '~/lib/cms-links';
 /** Where use pages live. See getPage. */
 const USES_PREFIX = '/uses/';
 
-/** Where blog posts live. See getPage. */
-const BLOGS_PREFIX = '/blogs/';
+/**
+ * Where blog posts live. See getPage. /blog/, matching the client's current
+ * site, so the old post URLs carry over without redirects. Must match PREFIX
+ * in the backend's api/blog/content-types/blog/lifecycles.js.
+ */
+const BLOGS_PREFIX = '/blog/';
 
-/** The blog hub — a Page; its Page Hero's breadcrumbs lead the posts' trail. */
-const BLOG_HUB_PATH = '/blogs';
+/**
+ * The blog hub — a Page; its Page Hero's breadcrumbs lead the posts' trail.
+ * Must match that Page's `path` in Strapi.
+ */
+const BLOG_HUB_PATH = '/blog';
 
 /**
  * Fields beyond `modules` and `seo` that an entry of a collection type needs
@@ -210,8 +217,8 @@ export function createStrapiClient({env, withCache}) {
    * it's looked up the same way. A Page given a /uses/… path would win, which
    * keeps an editor's override possible.
    *
-   * Blog posts follow the same pattern under /blogs/: the Blogs collection
-   * type, its `path` kept as /blogs/{slug}, with the hub (/blogs) a Page. A
+   * Blog posts follow the same pattern under /blog/: the Blogs collection
+   * type, its `path` kept as /blog/{slug}, with the hub (/blog) a Page. A
    * post comes back with `type: 'blog'`, which is what tells the route to put
    * the automatic post hero above its modules.
    *

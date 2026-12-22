@@ -4,6 +4,71 @@ import {renderToReadableStream} from 'react-dom/server';
 import {createContentSecurityPolicy} from '@shopify/hydrogen';
 
 /**
+ * What the Google Tag Manager container (GTM_CONTAINER_ID in app/root.jsx)
+ * loads, by directive. Read from the published container, version 34. A vendor
+ * added in GTM later is blocked until its hosts are listed here — the console
+ * names the host and the directive.
+ */
+const TAG_MANAGER_HOSTS = {
+  script: [
+    // Tag Manager, GA4 and Google Ads.
+    'https://*.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://www.googleadservices.com',
+    'https://googleads.g.doubleclick.net',
+    'https://pagead2.googlesyndication.com',
+    'https://www.google.com',
+    // GTM's YouTube trigger loads the player API when a video is on the page.
+    'https://www.youtube.com',
+    // Bing Ads, Microsoft Clarity, LinkedIn Insight.
+    'https://bat.bing.com',
+    'https://*.clarity.ms',
+    'https://snap.licdn.com',
+    // HubSpot tracking code: the loader, then the scripts it adds.
+    'https://js.hs-scripts.com',
+    'https://js.hs-analytics.net',
+    'https://js.hs-banner.com',
+    'https://js.hsadspixel.net',
+    'https://js.hscollectedforms.net',
+  ],
+  connect: [
+    'https://*.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://analytics.google.com', // the wildcard doesn't cover the bare host
+    'https://*.analytics.google.com',
+    'https://*.g.doubleclick.net',
+    'https://www.googleadservices.com',
+    'https://pagead2.googlesyndication.com',
+    'https://www.google.com',
+    'https://google.com',
+    'https://bat.bing.com',
+    'https://bat.bing.net',
+    'https://*.clarity.ms',
+    'https://*.ads.linkedin.com',
+    'https://*.hubapi.com',
+    'https://*.hubspot.com',
+    'https://*.hs-banner.com',
+    'https://*.hscollectedforms.net',
+  ],
+  img: [
+    'https://*.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://*.g.doubleclick.net',
+    'https://www.googleadservices.com',
+    'https://pagead2.googlesyndication.com',
+    'https://www.google.com',
+    'https://google.com',
+    'https://bat.bing.com',
+    'https://bat.bing.net',
+    'https://c.bing.com',
+    'https://*.clarity.ms',
+    'https://*.ads.linkedin.com',
+    'https://*.hubspot.com',
+  ],
+  frame: ['https://www.googletagmanager.com', 'https://td.doubleclick.net'],
+};
+
+/**
  * @param {Request} request
  * @param {number} responseStatusCode
  * @param {Headers} responseHeaders
@@ -76,6 +141,7 @@ export default async function handleRequest(
        */
       'https://sessions.bugsnag.com',
       'https://notify.bugsnag.com',
+      ...TAG_MANAGER_HOSTS.connect,
     ],
 
     /*
@@ -106,6 +172,7 @@ export default async function handleRequest(
       'https://www.bugherd.com',
       'https://forms.hsforms.com',
       'https://forms-na1.hsforms.com',
+      ...TAG_MANAGER_HOSTS.frame,
     ],
 
     // NOT merged — must be complete.
@@ -126,6 +193,7 @@ export default async function handleRequest(
       'https://i.ytimg.com',
       'https://*.bugherd.com',
       'https://www.bugherd.com',
+      ...TAG_MANAGER_HOSTS.img,
     ],
 
     // NOT merged — must be complete. Adobe Fonts serves the brand families.
@@ -164,6 +232,9 @@ export default async function handleRequest(
       'https://www.bugherd.com',
       'https://bugherd.com',
       'https://*.bugherd.com',
+      // Scripts from the Tag Manager container — here, not scriptSrc, for the
+      // same reason.
+      ...TAG_MANAGER_HOSTS.script,
     ],
   });
 

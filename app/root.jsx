@@ -55,6 +55,19 @@ const TYPEKIT_KIT_ID = 'zny1qeh';
 const BUGHERD_API_KEY = 'qemlu54olb83vppojknrka';
 
 /**
+ * Google Tag Manager container. Public, like the IDs above.
+ *
+ * ⚠ The client's LIVE container — GA4, Google Ads, Bing, LinkedIn, HubSpot and
+ * Clarity all run from it — and it loads on EVERY environment, so local and
+ * preview visits are recorded too. To restrict it, gate useGoogleTagManager()
+ * (at the bottom of this file) on an env flag.
+ *
+ * A vendor added in GTM also has to be allowed by the Content Security Policy:
+ * see TAG_MANAGER_HOSTS in app/entry.server.jsx.
+ */
+const GTM_CONTAINER_ID = 'GTM-MLX336M';
+
+/**
  * The fallback title. Every page route sets its own, so this shows on the 404
  * and error pages, and on any route that has no meta of its own — which would
  * otherwise have no <title> at all.
@@ -268,6 +281,7 @@ function loadDeferredData({context}) {
  */
 export function Layout({children}) {
   const nonce = useNonce();
+  useGoogleTagManager();
   useBugHerd();
 
   return (
@@ -445,6 +459,37 @@ export function ErrorBoundary() {
       )}
     </div>
   );
+}
+
+/**
+ * Google Tag Manager, started once React has hydrated the page.
+ *
+ * Not <script> tags in <head>, for the same reason as BugHerd below: the
+ * container's tags insert elements of their own, and any that landed before
+ * hydration would make React discard the server HTML and re-render the page.
+ *
+ * `gtag('js', …)` is what starts the container — GTM turns it into the
+ * gtm.js event its All Pages triggers wait for.
+ */
+function useGoogleTagManager() {
+  useEffect(() => {
+    if (document.querySelector('script[data-gtm]')) return;
+
+    window.dataLayer = window.dataLayer || [];
+    // Global, as in Google's snippet, so tags and the console can call it.
+    window.gtag = function gtag() {
+      // GTM only reads a real `arguments` object as a command; a rest-param
+      // array is ignored.
+      window.dataLayer.push(arguments);
+    };
+    window.gtag('js', new Date());
+
+    const script = document.createElement('script');
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`;
+    script.async = true;
+    script.dataset.gtm = '';
+    document.head.appendChild(script);
+  }, []);
 }
 
 /**
