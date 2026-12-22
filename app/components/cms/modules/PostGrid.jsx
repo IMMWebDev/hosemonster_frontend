@@ -53,7 +53,7 @@ export default function PostGrid({data, baseUrl, blogPosts}) {
         <div className={styles.head}>
           {/* The eyebrow is optional in Strapi, but the cards' h3s always need
               an h2 above them — without one they read as part of whatever
-              section came before (on /blogs, the featured post). */}
+              section came before (on /blog, the featured post). */}
           {eyebrow ? (
             <h2 id={headingId} className={styles.eyebrow}>
               {eyebrow}

@@ -21,7 +21,7 @@ import {getModuleVideos, onlyVideoFiltersChanged} from '~/lib/videos';
 /**
  * Root catch-all. Serves Strapi CMS pages by `path` — Pages, the Uses
  * collection type's pages under /uses/ and the Blogs collection type's posts
- * under /blogs/ (see getPage) — mirroring the Next app's `[[...slug]]` route.
+ * under /blog/ (see getPage) — mirroring the Next app's `[[...slug]]` route.
  * Shopify routes (products, collections, /pages…) are more specific and win; this splat is the fallback for otherwise-unmatched
  * top-level slugs. If no CMS page exists we throw 404, which server.js turns
  * into a Shopify `storefrontRedirect` lookup (preserving prior behavior). Until

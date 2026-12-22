@@ -25,7 +25,7 @@ export const BLOG_CARD_QUERY = {
 /** Posts per Post Grid page. */
 export const POSTS_PER_PAGE = 9;
 
-/** The query parameter for the Post Grid's page — /blogs?page=2. */
+/** The query parameter for the Post Grid's page — /blog?page=2. */
 export const POSTS_PAGE_PARAM = 'page';
 
 /**
