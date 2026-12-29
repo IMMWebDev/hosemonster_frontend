@@ -465,6 +465,9 @@ a.link:hover {
 }
 
 .block {
+  /* Stated: reset.css gives a bare <section> 32px above and below, on top of
+   * the row's own height. */
+  padding: 0;
   border-bottom: var(--border-width) solid var(--color-border);
 
   /* Linked rows (#specifications) land here: clear the sticky header. */

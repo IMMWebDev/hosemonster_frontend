@@ -193,13 +193,45 @@
 
 .answer p + p,
 .answer ul,
-.answer ol {
+.answer ol,
+.answer ul + p,
+.answer ol + p {
   margin: var(--space-3) 0 0;
 }
 
-.answer ul,
 .answer ol {
   padding-left: var(--space-5);
+}
+
+/* The house orange dot, as in RichCopy.module.css: reset.css takes the
+ * browser's own bullets away. */
+.answer ul {
+  padding: 0;
+  list-style: none;
+}
+
+.answer li {
+  margin: 0; /* reset.css spaces every <li> */
+}
+
+.answer li + li {
+  margin-top: var(--space-2);
+}
+
+.answer ul > li {
+  position: relative;
+  padding-left: var(--space-5);
+}
+
+.answer ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.8em - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
 }
 
 /* Navy and underlined, the styleguide's in-copy link: orange text below
