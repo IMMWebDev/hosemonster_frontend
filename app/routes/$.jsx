@@ -16,7 +16,10 @@ import {
 } from '~/lib/seo';
 import {getModuleBlogs} from '~/lib/module-blogs';
 import {getModuleProducts} from '~/lib/module-products';
-import {getModuleVideos, onlyVideoFiltersChanged} from '~/lib/videos';
+import {getModuleDownloads} from '~/lib/downloads';
+import {getModuleGlossary} from '~/lib/glossary';
+import {onlyModuleFiltersChanged} from '~/lib/module-filters';
+import {getModuleVideos} from '~/lib/videos';
 
 /**
  * Root catch-all. Serves Strapi CMS pages by `path` — Pages, the Uses
@@ -31,8 +34,9 @@ import {getModuleVideos, onlyVideoFiltersChanged} from '~/lib/videos';
  * @param {Route.LoaderArgs} args
  */
 /**
- * A Video Library's filters live in the URL (?section=, ?equipment=) but are
- * applied in the browser, so changing one doesn't re-run this loader.
+ * A Video or Download Library's filters live in the URL (?section=,
+ * ?category=…) but are applied in the browser, so changing one doesn't re-run
+ * this loader.
  * @type {import('react-router').ShouldRevalidateFunction}
  */
 export function shouldRevalidate({
@@ -41,7 +45,7 @@ export function shouldRevalidate({
   formMethod,
   defaultShouldRevalidate,
 }) {
-  if (!formMethod && onlyVideoFiltersChanged(currentUrl, nextUrl)) {
+  if (!formMethod && onlyModuleFiltersChanged(currentUrl, nextUrl)) {
     return false;
   }
   return defaultShouldRevalidate;
@@ -62,12 +66,22 @@ export async function loader({context, params, request}) {
    * here and the result is handed down. Awaited rather than deferred: the price
    * is part of the card's layout, and streaming it in would shift the page.
    */
-  const [products, blogPosts, videoLibrary] = await Promise.all([
+  const [
+    products,
+    blogPosts,
+    videoLibrary,
+    downloadLibrary,
+    glossary,
+  ] = await Promise.all([
     getModuleProducts({storefront: context.storefront, modules}),
     // A Post Grid's page of posts (?page=); null without one.
     getModuleBlogs({strapi: context.strapi, modules, request}),
     // A Video Library's videos, grouped; null without one.
     getModuleVideos({strapi: context.strapi, modules}),
+    // A Download Library's files, grouped; null without one.
+    getModuleDownloads({strapi: context.strapi, modules}),
+    // A Glossary's terms, by letter; null without one.
+    getModuleGlossary({strapi: context.strapi, modules}),
   ]);
 
   /*
@@ -99,6 +113,8 @@ export async function loader({context, params, request}) {
     products,
     blogPosts,
     videoLibrary,
+    downloadLibrary,
+    glossary,
     isPost,
     blogTrail,
     shareUrl: isPost ? new URL(page.path, request.url).href : null,
@@ -208,6 +224,8 @@ export default function CmsPage() {
     products,
     blogPosts,
     videoLibrary,
+    downloadLibrary,
+    glossary,
     isPost,
     blogTrail,
     shareUrl,
@@ -258,6 +276,8 @@ export default function CmsPage() {
           products={products}
           blogPosts={blogPosts}
           videoLibrary={videoLibrary}
+          downloadLibrary={downloadLibrary}
+          glossary={glossary}
         />
       )}
     </div>

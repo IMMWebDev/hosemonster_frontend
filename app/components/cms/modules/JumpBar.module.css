@@ -1,0 +1,128 @@
+/*
+ * Jump Bar module — sprint-06 hifi_nfpacompliance.html: a red bar of links to
+ * the page's own sections, sticky at the top of the screen.
+ */
+
+/*
+ * Sticky below the site nav while the nav is on screen, and up into its space
+ * when it slides away, in step with it — the same as the blog post's sidebar
+ * (blog/BlogBody.module.css). --header-nav-h is the nav's measured height
+ * (Header.jsx); the fallback covers the first frame.
+ */
+.bar {
+  position: sticky;
+  top: var(--header-nav-h, 81px);
+  z-index: 5; /* over the page, under the site header and its menus (10) */
+  margin-inline: calc(-1 * var(--main-gutter));
+  width: calc(100% + 2 * var(--main-gutter));
+  background: var(--color-action-hover); /* the dark orange: white on it is 5.5:1 */
+  box-shadow: 0 6px 18px rgb(15 31 44 / 18%); /* from the design */
+  transition: top var(--duration-slide) var(--ease-default);
+
+  /* White focus rings: the orange one disappears into this red. */
+  --color-focus-ring: var(--color-text-inverse);
+}
+
+:global(html:has([data-site-header][data-hidden]:not(:focus-within))) .bar {
+  top: 0;
+}
+
+/*
+ * What the bar covers. A section jumped to stops under it, and so does a link
+ * or button reached by tabbing backwards, which the browser would otherwise
+ * scroll to the very top of the screen and hide. 64px is the bar's height.
+ */
+.bar ~ :global([data-track-module]) {
+  scroll-margin-top: calc(var(--header-nav-h, 81px) + 64px);
+}
+
+:global(html:has([data-site-header][data-hidden]:not(:focus-within)))
+  .bar
+  ~ :global([data-track-module]) {
+  scroll-margin-top: 64px;
+}
+
+/* For anything else that sticks to the top further down the page, so it can
+ * stop below the bar (the product listing's filters, the bundle builder). */
+.bar ~ * {
+  --jump-bar-h: 64px;
+}
+
+.bar ~ * :is(a, button, summary, input, select, textarea) {
+  scroll-margin-top: calc(var(--header-nav-h, 81px) + 64px + var(--space-4));
+}
+
+/* Scrolls sideways where the links don't fit; the cut-off label says so. */
+.list {
+  display: flex;
+  gap: clamp(20px, 3vw, 40px); /* from the design */
+  width: 100%;
+  max-width: var(--container-outer-bleed);
+  margin: 0 auto;
+  padding: 0 var(--container-gutter-bleed);
+  overflow-x: auto;
+  scroll-padding-inline: var(--container-gutter-bleed);
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  flex: none;
+  margin: 0; /* reset.css spaces every <li> */
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  height: 64px; /* from the design */
+  /* Room for the focus ring beside the text, without moving the text. */
+  padding-inline: 10px;
+  margin-inline: -10px;
+  position: relative;
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-text-inverse);
+  text-decoration: none;
+}
+
+/* The line under the hovered link, as wide as its text. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 0;
+  height: 3px;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity var(--duration-control) var(--ease-default);
+}
+
+/* Two classes, to outrank reset.css's a:hover:not(.btn). */
+.item .link:hover {
+  color: var(--color-text-inverse);
+  text-decoration: none;
+}
+
+.link:hover::after {
+  opacity: 1;
+}
+
+/* Inside the link: .list clips anything drawn outside it. */
+.link:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-text-inverse);
+  outline-offset: -5px;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .link::after {
+    transition: none;
+  }
+}

@@ -169,8 +169,7 @@
   color: var(--color-text);
 }
 
-.title sup,
-.rowText sup {
+.title sup {
   font-size: 0.55em;
   line-height: 0;
   vertical-align: super;
@@ -178,6 +177,50 @@
 
 .links {
   margin-top: var(--space-3); /* with the card gap, the comp's 24px */
+}
+
+/* The stage's sentence — sprint-06 hifi_monsterhardware.html. */
+.description {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+/* "You are in this step": an orange outline round the card, and the badge
+ * beside its number (under it where they don't fit), as drawn. */
+.current,
+.current:hover {
+  box-shadow:
+    0 0 0 3px var(--color-action),
+    0 20px 50px rgb(0 0 0 / 28%);
+}
+
+.numberRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* White on the dark orange: 5.5:1, where the brand orange is 3.7:1. */
+.currentBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px var(--space-3); /* from the design */
+  border-radius: var(--radius-pill);
+  background: var(--color-action-hover);
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--color-text-inverse);
 }
 
 /*
@@ -193,63 +236,6 @@
   line-height: var(--leading-card-title);
   text-transform: uppercase;
   color: var(--color-text-soft);
-}
-
-/* ---- the divided list ---- */
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  margin: 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-/*
- * The whole row is the link: navy bold text, the chevron pinned right, a
- * long name wrapping in its own row. 44px tall at least — a full tap target.
- */
-.rowLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding-block: var(--space-2);
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-bold);
-  line-height: 1.35;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-/*
- * Hover: the text turns the dark orange (5.5:1 on white — the brand orange
- * would fail at this size) and the chevron nudges right, the site's arrow
- * link motion. Two classes to outrank reset.css's a:hover:not(.btn).
- */
-.row .rowLink:hover {
-  color: var(--color-text-link);
-}
-
-.rowLink:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.chevron {
-  flex: none;
-  color: var(--color-action);
-  transition: transform var(--duration-fast) var(--ease-default);
-}
-
-.rowLink:hover .chevron {
-  transform: translateX(3px);
 }
 
 /* ---- CTA ---- */
@@ -286,8 +272,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .chevron {
+  .card {
     transition: none;
   }
 

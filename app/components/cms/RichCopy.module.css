@@ -1,0 +1,71 @@
+/* CKEditor output inside a module: its tags are bounded, but they arrive with
+ * the browser's and reset.css's margins. */
+
+.copy {
+  max-width: 80ch; /* sprint-06 hifi_hydrantflowcalculator.html */
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-body);
+}
+
+.copy p {
+  margin: 0;
+}
+
+/* Spelled out per tag, to outrank the reset above. */
+.copy > * + p,
+.copy > * + ul,
+.copy > * + ol {
+  margin-top: var(--space-4);
+}
+
+.copy strong {
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+.copy ul {
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.copy ol {
+  margin-bottom: 0;
+  padding-left: var(--space-5);
+}
+
+.copy li {
+  margin: 0; /* reset.css spaces every <li> */
+}
+
+.copy li + li {
+  margin-top: var(--space-3);
+}
+
+/* The orange dot, 8px as drawn, centred on the item's first line. */
+.copy ul > li {
+  position: relative;
+  padding-left: var(--space-5);
+}
+
+.copy ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(0.8em - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+}
+
+/* Navy and underlined, the styleguide's in-copy link. */
+.copy a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+  text-decoration-thickness: var(--underline-thickness);
+}

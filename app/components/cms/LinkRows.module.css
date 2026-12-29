@@ -1,0 +1,72 @@
+/*
+ * A card's links as divided rows — sprint-05 hifi_hmuhub.html, "How a flow test
+ * runs", and sprint-06 hifi_monsterhardware.html, "Our core mechanical
+ * equipment". The comps stack orange links; see LinkRows.jsx for why not.
+ */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  margin: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/*
+ * The whole row is the link: navy bold text, the chevron pinned right, a
+ * long name wrapping in its own row. 44px tall at least — a full tap target.
+ */
+.rowLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.35;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/*
+ * Hover: the text turns the dark orange (5.5:1 on white — the brand orange
+ * would fail at this size) and the chevron nudges right, the site's arrow
+ * link motion. Two classes to outrank reset.css's a:hover:not(.btn).
+ */
+.row .rowLink:hover {
+  color: var(--color-text-link);
+}
+
+.rowLink:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-action);
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.rowLink:hover .chevron {
+  transform: translateX(3px);
+}
+
+.rowText sup {
+  font-size: 0.55em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

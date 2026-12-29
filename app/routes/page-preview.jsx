@@ -3,7 +3,10 @@ import BlockManager from '~/components/cms/BlockManager';
 import BlogBody from '~/components/cms/blog/BlogBody';
 import {BlogPostHero, POST_TITLE_ID} from '~/components/cms/blog/BlogHero';
 import {getModuleBlogs} from '~/lib/module-blogs';
-import {getModuleVideos, onlyVideoFiltersChanged} from '~/lib/videos';
+import {getModuleDownloads} from '~/lib/downloads';
+import {getModuleGlossary} from '~/lib/glossary';
+import {onlyModuleFiltersChanged} from '~/lib/module-filters';
+import {getModuleVideos} from '~/lib/videos';
 import {getModuleProducts} from '~/lib/module-products';
 
 /**
@@ -39,8 +42,9 @@ const STAND_IN_POST = {name: 'Sample post', path: null, author: null};
  * @param {Route.LoaderArgs} args
  */
 /**
- * A Video Library's filters live in the URL (?section=, ?equipment=) but are
- * applied in the browser, so changing one doesn't re-run this loader.
+ * A Video or Download Library's filters live in the URL (?section=,
+ * ?category=…) but are applied in the browser, so changing one doesn't re-run
+ * this loader.
  * @type {import('react-router').ShouldRevalidateFunction}
  */
 export function shouldRevalidate({
@@ -49,7 +53,7 @@ export function shouldRevalidate({
   formMethod,
   defaultShouldRevalidate,
 }) {
-  if (!formMethod && onlyVideoFiltersChanged(currentUrl, nextUrl)) {
+  if (!formMethod && onlyModuleFiltersChanged(currentUrl, nextUrl)) {
     return false;
   }
   return defaultShouldRevalidate;
@@ -83,7 +87,13 @@ export async function loader({request, context}) {
 
   // Product cards and bundle builders read their Shopify data from here, the
   // same as on the published page — without it they preview as empty.
-  const [products, blogPosts, videoLibrary] = await Promise.all([
+  const [
+    products,
+    blogPosts,
+    videoLibrary,
+    downloadLibrary,
+    glossary,
+  ] = await Promise.all([
     getModuleProducts({storefront: context.storefront, modules}),
     // A Post Grid previews with drafts too, so a new post shows before it's
     // published.
@@ -95,6 +105,10 @@ export async function loader({request, context}) {
     }),
     // The Video Library with draft videos too, as the Post Grid.
     getModuleVideos({strapi: context.strapi, modules, status: 'draft'}),
+    // A Download Library's files, grouped; null without one.
+    getModuleDownloads({strapi: context.strapi, modules, status: 'draft'}),
+    // A Glossary's terms, by letter; null without one.
+    getModuleGlossary({strapi: context.strapi, modules, status: 'draft'}),
   ]);
 
   // A blog post's automatic hero, as on the live page ($.jsx).
@@ -107,6 +121,8 @@ export async function loader({request, context}) {
     products,
     blogPosts,
     videoLibrary,
+    downloadLibrary,
+    glossary,
     isPost,
     blogTrail,
     shareUrl: isPost && page.path ? new URL(page.path, request.url).href : null,
@@ -150,6 +166,8 @@ export default function PagePreview() {
     products,
     blogPosts,
     videoLibrary,
+    downloadLibrary,
+    glossary,
     strapiBaseUrl,
     isPost,
     blogTrail,
@@ -193,6 +211,8 @@ export default function PagePreview() {
           products={products}
           blogPosts={blogPosts}
           videoLibrary={videoLibrary}
+          downloadLibrary={downloadLibrary}
+          glossary={glossary}
         />
       )}
     </div>

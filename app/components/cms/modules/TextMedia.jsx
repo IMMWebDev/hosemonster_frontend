@@ -1,5 +1,7 @@
 import CmsLink from '~/components/cms/CmsLink';
+import RichCopy from '~/components/cms/RichCopy';
 import VideoEmbed from '~/components/cms/VideoEmbed';
+import UiIcon from '~/components/icons/UiIcon';
 import {useTrackingRoot} from '~/lib/tracking';
 import {youTubeId} from '~/lib/youtube';
 import {strapiMedia, warnMissingAlt} from '~/lib/strapi-media';
@@ -13,14 +15,20 @@ import styles from './TextMedia.module.css';
  * media sits on, and with it on the left the eyebrow and heading move up to
  * span both columns (sprint-04 hifi_smartmonsterfeature.html, "Watch it work").
  *
+ * `textBlocks` (sprint-06 hifi_nfpacompliance.html) are titled pieces of rich
+ * text under the body. That's more copy than the lockup was drawn for, so with
+ * any of them the columns go even, the photo 4:3, and both start at the top.
+ *
  * @param {{
  *   data: {
  *     eyebrow?: string,
  *     heading?: string,
  *     body?: string,
+ *     textBlocks?: Array<{id: number, heading?: string, body?: string}>,
  *     bullets?: Array<{id: number, label: string}>,
  *     primaryCTA?: object,
  *     secondaryCTA?: object,
+ *     linkStyle?: 'button' | 'arrow' | null,
  *     footnote?: string,
  *     image?: {url?: string, alternativeText?: string},
  *     videoUrl?: string,
@@ -39,6 +47,7 @@ export default function TextMedia({data, baseUrl}) {
     bullets = [],
     primaryCTA,
     secondaryCTA,
+    linkStyle,
     footnote,
     videoUrl,
     imageStyle,
@@ -74,6 +83,10 @@ export default function TextMedia({data, baseUrl}) {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
+
+  const blocks = (data.textBlocks ?? []).filter((b) => b?.heading || b?.body);
+  // Null (older entries) is "button".
+  const isArrow = linkStyle === 'arrow';
 
   const videoId = youTubeId(videoUrl);
   const hasMedia = Boolean(videoId || imageUrl);
@@ -123,6 +136,20 @@ export default function TextMedia({data, baseUrl}) {
         </div>
       ) : null}
 
+      {blocks.map((block, i) => (
+        <div
+          className={styles.block}
+          key={block.id ?? i}
+          data-reveal
+          style={{'--reveal-i': i + 2}}
+        >
+          {block.heading ? (
+            <h3 className={styles.blockHeading}>{block.heading}</h3>
+          ) : null}
+          <RichCopy html={block.body} className={styles.blockBody} />
+        </div>
+      ))}
+
       {bullets.length > 0 && (
         <ul className={styles.bullets}>
           {bullets.map((item, i) => (
@@ -138,16 +165,20 @@ export default function TextMedia({data, baseUrl}) {
           {primaryCTA?.linkText ? (
             <CmsLink
               link={primaryCTA}
-              className="btn btn--primary"
+              className={isArrow ? styles.arrowLink : 'btn btn--primary'}
               trackRole="primary-cta"
-            />
+            >
+              {isArrow ? <ArrowLabel text={primaryCTA.linkText} /> : null}
+            </CmsLink>
           ) : null}
           {secondaryCTA?.linkText ? (
             <CmsLink
               link={secondaryCTA}
-              className="btn btn--secondary"
+              className={isArrow ? styles.arrowLink : 'btn btn--secondary'}
               trackRole="secondary-cta"
-            />
+            >
+              {isArrow ? <ArrowLabel text={secondaryCTA.linkText} /> : null}
+            </CmsLink>
           ) : null}
         </div>
       )}
@@ -197,7 +228,13 @@ export default function TextMedia({data, baseUrl}) {
   return (
     <section
       {...trackingRoot}
-      className={`${styles.section} ${backgroundClass}`.trim()}
+      className={[
+        styles.section,
+        backgroundClass,
+        blocks.length > 0 ? styles.withBlocks : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
       {mediaLeft ? <div className={styles.header}>{lockup}</div> : null}
       <div className={styles.inner}>
@@ -205,5 +242,15 @@ export default function TextMedia({data, baseUrl}) {
         {mediaLeft ? copy : media}
       </div>
     </section>
+  );
+}
+
+/** An arrow link's text, with the chevron that nudges on hover. */
+function ArrowLabel({text}) {
+  return (
+    <>
+      {text}
+      <UiIcon name="chevron" className={styles.arrowIcon} />
+    </>
   );
 }

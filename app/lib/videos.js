@@ -203,26 +203,3 @@ export const VIDEO_EQUIPMENT_PARAM = 'equipment';
  * link — two rows at four across. Picking the section shows every one.
  */
 export const VIDEOS_PER_SECTION = 8;
-
-/**
- * True when the only thing that changed between two URLs is the Video
- * Library's filters. The routes that can hold a library return false from
- * shouldRevalidate then, so filtering stays in the browser — instant, with
- * the whole library already on the page — instead of re-running the page's
- * loader against Strapi on every change.
- *
- * @param {URL} currentUrl
- * @param {URL} nextUrl
- */
-export function onlyVideoFiltersChanged(currentUrl, nextUrl) {
-  if (currentUrl.pathname !== nextUrl.pathname) return false;
-  if (currentUrl.search === nextUrl.search) return false;
-  const rest = (url) => {
-    const params = new URLSearchParams(url.search);
-    params.delete(VIDEO_SECTION_PARAM);
-    params.delete(VIDEO_EQUIPMENT_PARAM);
-    params.sort();
-    return params.toString();
-  };
-  return rest(currentUrl) === rest(nextUrl);
-}

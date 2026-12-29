@@ -14,10 +14,16 @@ import FeaturedVideos from '~/components/cms/modules/FeaturedVideos';
 import PostGrid from '~/components/cms/modules/PostGrid';
 import ProductCards from '~/components/cms/modules/ProductCards';
 import ProductFeed from '~/components/cms/modules/ProductFeed';
+import Glossary from '~/components/cms/modules/Glossary';
+import HydrantCalculator from '~/components/cms/modules/HydrantCalculator';
+import JumpBar from '~/components/cms/modules/JumpBar';
+import KitFinder from '~/components/cms/modules/KitFinder';
 import LinkCards from '~/components/cms/modules/LinkCards';
 import TabbedCards from '~/components/cms/modules/TabbedCards';
 import TextMedia from '~/components/cms/modules/TextMedia';
 import TextForm from '~/components/cms/modules/TextForm';
+import TextColumns from '~/components/cms/modules/TextColumns';
+import TextNote from '~/components/cms/modules/TextNote';
 import TextTable from '~/components/cms/modules/TextTable';
 import TextHighlights from '~/components/cms/modules/TextHighlights';
 import TextBadge from '~/components/cms/modules/TextBadge';
@@ -25,11 +31,15 @@ import TextChecklist from '~/components/cms/modules/TextChecklist';
 import NumberedBenefits from '~/components/cms/modules/NumberedBenefits';
 import NumberedLinkCards from '~/components/cms/modules/NumberedLinkCards';
 import NumberedSteps from '~/components/cms/modules/NumberedSteps';
+import PumpCalculator from '~/components/cms/modules/PumpCalculator';
 import ReferenceGuide from '~/components/cms/modules/ReferenceGuide';
 import DocumentCards from '~/components/cms/modules/DocumentCards';
+import DownloadLibrary from '~/components/cms/modules/DownloadLibrary';
+import EquipmentCards from '~/components/cms/modules/EquipmentCards';
 import Pricing from '~/components/cms/modules/Pricing';
 import Faq from '~/components/cms/modules/Faq';
 import CategoryGrid from '~/components/cms/modules/CategoryGrid';
+import ComparisonPanels from '~/components/cms/modules/ComparisonPanels';
 import CourseCards from '~/components/cms/modules/CourseCards';
 import CtaBanner from '~/components/cms/modules/CtaBanner';
 import SpecSheet from '~/components/cms/modules/SpecSheet';
@@ -215,6 +225,56 @@ export const MODULE_REGISTRY = {
       },
     },
   },
+  'module.glossary': {
+    Component: Glossary,
+    // Scalars only: the terms come from the route loader (lib/glossary.js →
+    // the glossary prop).
+    options: {populate: '*'},
+  },
+  'module.hydrant-calculator': {
+    Component: HydrantCalculator,
+    // The wording around each input: components of plain strings.
+    options: {
+      populate: {
+        staticPressure: true,
+        residualPressure: true,
+        testFlow: true,
+      },
+    },
+  },
+  'module.pump-calculator': {
+    Component: PumpCalculator,
+    // The wording around each input: components of plain strings.
+    options: {
+      populate: {
+        ratedCapacity: true,
+        ratedPressure: true,
+        suctionPressure: true,
+        elevation: true,
+        frictionLoss: true,
+        angleValves: true,
+        flowDevice: true,
+        hoseDiameter: true,
+        hoseLength: true,
+        primaryCTA: {populate: LINK_POPULATE},
+      },
+    },
+  },
+  'module.jump-bar': {
+    Component: JumpBar,
+    options: {populate: {links: true}},
+  },
+  'module.kit-finder': {
+    Component: KitFinder,
+    // Each size carries only a product reference; the products themselves are
+    // resolved in the route loader (lib/module-products).
+    options: {
+      populate: {
+        sizes: true,
+        overMaxLink: {populate: LINK_POPULATE},
+      },
+    },
+  },
   'module.link-cards': {
     Component: LinkCards,
     // Two levels: items -> link -> pageLink. The icon is an enum, not a
@@ -320,9 +380,23 @@ export const MODULE_REGISTRY = {
     options: {
       populate: {
         image: true,
+        textBlocks: true,
         bullets: true,
         primaryCTA: {populate: LINK_POPULATE},
         secondaryCTA: {populate: LINK_POPULATE},
+      },
+    },
+  },
+  'module.text-columns': {
+    Component: TextColumns,
+    options: {populate: {columns: true}},
+  },
+  'module.text-note': {
+    Component: TextNote,
+    options: {
+      populate: {
+        note: true,
+        noteLink: {populate: LINK_POPULATE},
       },
     },
   },
@@ -336,6 +410,7 @@ export const MODULE_REGISTRY = {
         columns: true,
         rows: {populate: {planValues: true}},
         note: true,
+        secondNote: true,
       },
     },
   },
@@ -350,12 +425,12 @@ export const MODULE_REGISTRY = {
   },
   'module.text-highlights': {
     Component: TextHighlights,
-    // Both repeatables hold nothing but scalars, so `true` is enough — there
-    // are no media or link relations to name.
     options: {
       populate: {
         bullets: true,
         highlights: true,
+        image: true,
+        link: {populate: LINK_POPULATE},
       },
     },
   },
@@ -434,6 +509,37 @@ export const MODULE_REGISTRY = {
         columns: true,
         image: true,
         primaryCTA: {populate: LINK_POPULATE},
+      },
+    },
+  },
+  'module.download-library': {
+    Component: DownloadLibrary,
+    // Scalars only: the files themselves come from the route loader
+    // (lib/downloads.js → the downloadLibrary prop).
+    options: {populate: '*'},
+  },
+  'module.comparison-panels': {
+    Component: ComparisonPanels,
+    // Two levels: each panel -> its picture and points.
+    options: {
+      populate: {
+        headerLink: {populate: LINK_POPULATE},
+        leftPanel: {populate: {image: true, points: true}},
+        rightPanel: {populate: {image: true, points: true}},
+      },
+    },
+  },
+  'module.equipment-cards': {
+    Component: EquipmentCards,
+    // Three levels: cards -> image / links -> their relations, and the link
+    // panels the same. Product links resolve in the route loader
+    // (lib/module-products).
+    options: {
+      populate: {
+        cards: {
+          populate: {image: true, links: {populate: LINK_POPULATE}},
+        },
+        linkGroups: {populate: {links: {populate: LINK_POPULATE}}},
       },
     },
   },

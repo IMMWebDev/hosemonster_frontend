@@ -219,7 +219,7 @@
  * header, whose main bar is ~81px. */
 .side {
   position: sticky;
-  top: 104px;
+  top: calc(104px + var(--jump-bar-h, 0px)); /* and below a Jump Bar */
 }
 
 .stepHead {

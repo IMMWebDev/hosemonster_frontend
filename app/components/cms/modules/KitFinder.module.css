@@ -1,0 +1,255 @@
+/*
+ * Kit Finder module — sprint-06 hifi_prebuilttestkits.html, "What size pump
+ * are you testing?".
+ *
+ * A rounded navy card inset in the content column: copy left, a white panel
+ * with one field and its answer right.
+ */
+
+.section {
+  /* Shared section rhythm. Must be stated: reset.css gives a bare <section>
+   * its own `padding: 2rem 0` above 768px. */
+  padding-block: var(--container-block);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--container-outer);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--gap-two-column);
+  padding: var(--space-14); /* 56px in the design */
+  border-radius: var(--radius-md);
+  /* The comp's wash: deep navy on the left, easing to the brand navy. */
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--brand-navy) 25%, var(--deep-navy-ink)) 0%,
+    var(--brand-navy) 55%
+  );
+}
+
+.copy {
+  min-width: 0;
+  max-width: 440px; /* from the design: the heading breaks in two */
+}
+
+.heading {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-text-inverse);
+  margin: 0;
+}
+
+.body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-on-navy);
+  margin: var(--space-4) 0 0;
+}
+
+.panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/*
+ * THE FIELD — the label sits on the border, as drawn. The border is the
+ * wrapper's, so the unit reads as inside the field.
+ */
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 64px; /* from the design */
+  /* Muted ink, not the comp's paler grey: a field's edge needs 3:1. */
+  border: var(--border-width-thick) solid var(--color-text-muted);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition: border-color var(--duration-control) var(--ease-default);
+}
+
+.field:focus-within {
+  border-color: var(--color-action);
+  outline: var(--border-width-thick) solid var(--color-action);
+  outline-offset: 0;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: var(--space-3);
+  translate: 0 -50%;
+  padding-inline: var(--space-2);
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-muted);
+}
+
+/* `.field .input`: reset.css and components style bare inputs, and this one
+ * has no box of its own. */
+.field .input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 1.5rem; /* 24px in the design */
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  outline: none; /* the ring is on .field */
+}
+
+.field .input::placeholder {
+  font-family: var(--font-body);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.unit {
+  flex: 0 0 auto;
+  padding-right: var(--space-5);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+}
+
+/* THE ANSWER */
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.answer {
+  min-width: 0;
+}
+
+.resultLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  text-transform: uppercase;
+  color: var(--color-text-link);
+  margin: 0 0 var(--space-2);
+}
+
+/* Both states share one line height, so the panel doesn't jump on the first
+ * keystroke. */
+.message,
+.resultText {
+  font-family: var(--font-body);
+  font-weight: var(--weight-bold);
+  line-height: 1.75rem;
+  margin: 0;
+}
+
+.message {
+  font-size: var(--text-body-sm);
+  color: var(--color-text-muted);
+}
+
+.resultText {
+  font-size: var(--text-h3);
+  color: var(--color-text);
+}
+
+.number {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--color-text-link);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-link);
+}
+
+.arrow {
+  flex: 0 0 auto;
+  transition: translate var(--duration-control) var(--ease-default);
+}
+
+.link:hover .arrow {
+  translate: 4px 0;
+}
+
+.link:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-action);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+
+  .link:hover .arrow {
+    translate: none;
+  }
+}
+
+/* RESPONSIVE — house breakpoints (app/styles/layout.css) */
+
+/* tablet — side by side leaves the panel too narrow for its answer and link. */
+@media (max-width: 1099px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-10);
+  }
+
+  .copy {
+    max-width: var(--measure);
+  }
+}
+
+/* mdTablet */
+@media (max-width: 699px) {
+  .card {
+    padding: var(--space-6);
+  }
+
+  .panel {
+    padding: var(--space-6) var(--space-5) var(--space-5);
+  }
+}

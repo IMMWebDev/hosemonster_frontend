@@ -20,6 +20,7 @@ import styles from './Faq.module.css';
  *   data: {
  *     eyebrow?: string,
  *     heading?: string,
+ *     body?: string,
  *     background?: 'white' | 'grey',
  *     items?: Array<{id: number, question: string, answer?: string}>,
  *   },
@@ -27,7 +28,7 @@ import styles from './Faq.module.css';
  */
 export default function Faq({data}) {
   const trackingRoot = useTrackingRoot();
-  const {eyebrow, heading, background, items = []} = data ?? {};
+  const {eyebrow, heading, body, background, items = []} = data ?? {};
 
   if (!heading) return null;
 
@@ -56,6 +57,12 @@ export default function Faq({data}) {
           <h2 className={styles.heading} data-reveal style={{'--reveal-i': 1}}>
             {heading}
           </h2>
+
+          {body ? (
+            <p className={styles.body} data-reveal style={{'--reveal-i': 2}}>
+              {body}
+            </p>
+          ) : null}
         </div>
 
         {items.length > 0 ? (

@@ -86,7 +86,10 @@
  * the fallback is its desktop height for the first frame. */
 .rail {
   position: sticky;
-  top: calc(var(--header-nav-h, 81px) + var(--space-6));
+  /* --jump-bar-h: a Jump Bar above, also stuck to the top (JumpBar.module.css). */
+  top: calc(
+    var(--header-nav-h, 81px) + var(--jump-bar-h, 0px) + var(--space-6)
+  );
   align-self: start;
   transition: top var(--duration-slide) var(--ease-default);
   /* A grid item's default min-width is auto, so a wide child can push it past
@@ -97,7 +100,7 @@
 /* The nav has slid away (and isn't holding focus, which keeps it on screen —
  * see Header.module.css): the rail takes the top of the viewport back. */
 :global(html:has([data-site-header][data-hidden]:not(:focus-within))) .rail {
-  top: var(--space-6);
+  top: calc(var(--jump-bar-h, 0px) + var(--space-6));
 }
 
 /*

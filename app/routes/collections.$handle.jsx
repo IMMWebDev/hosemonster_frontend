@@ -2,6 +2,9 @@ import {redirect, useLoaderData} from 'react-router';
 import {Analytics} from '@shopify/hydrogen';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import BlockManager from '~/components/cms/BlockManager';
+import {getModuleDownloads} from '~/lib/downloads';
+import {getModuleGlossary} from '~/lib/glossary';
+import {onlyModuleFiltersChanged} from '~/lib/module-filters';
 import {getModuleProducts} from '~/lib/module-products';
 import {
   sortFromSearchParams,
@@ -65,6 +68,24 @@ function pagedTitle(title, page) {
   const marker = ` – Page ${page}`;
   const branded = title.match(/^(.*?)(\s*\|\s*Hose\s?Monster)$/i);
   return branded ? `${branded[1]}${marker}${branded[2]}` : `${title}${marker}`;
+}
+
+/**
+ * A Download Library's filter lives in the URL (?category=…) but is applied in
+ * the browser, so changing it doesn't re-run this loader. The product grid's
+ * own params (sort, filter, page) still do.
+ * @type {import('react-router').ShouldRevalidateFunction}
+ */
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}) {
+  if (!formMethod && onlyModuleFiltersChanged(currentUrl, nextUrl)) {
+    return false;
+  }
+  return defaultShouldRevalidate;
 }
 
 /**
@@ -193,10 +214,13 @@ async function loadCriticalData({context, params, request, url}) {
    * module.product-cards stores only references, so its Storefront lookup
    * happens here, same as on $.jsx and _index.jsx.
    */
-  const products = await getModuleProducts({
-    storefront,
-    modules: cms.modules,
-  });
+  const [products, downloadLibrary, glossary] = await Promise.all([
+    getModuleProducts({storefront, modules: cms.modules}),
+    // A Download Library's files, grouped; null without one.
+    getModuleDownloads({strapi: context.strapi, modules: cms.modules}),
+    // A Glossary's terms, by letter; null without one.
+    getModuleGlossary({strapi: context.strapi, modules: cms.modules}),
+  ]);
 
   return {
     /*
@@ -234,6 +258,8 @@ async function loadCriticalData({context, params, request, url}) {
     cmsPage: cms.page,
     cmsModules: cms.modules,
     products,
+    downloadLibrary,
+    glossary,
     strapiBaseUrl: context.env.STRAPI_API_URL,
     // Read by PageLayout via useMatches to decide whether the newsletter band
     // renders above the footer.
@@ -253,8 +279,16 @@ function loadDeferredData({context}) {
 
 export default function Collection() {
   /** @type {LoaderReturnData} */
-  const {collection, cmsModules, strapiBaseUrl, products, activeSort, pagination} =
-    useLoaderData();
+  const {
+    collection,
+    cmsModules,
+    strapiBaseUrl,
+    products,
+    downloadLibrary,
+    glossary,
+    activeSort,
+    pagination,
+  } = useLoaderData();
 
   return (
     <div className="collection">
@@ -263,6 +297,8 @@ export default function Collection() {
         blocks={cmsModules}
         baseUrl={strapiBaseUrl}
         products={products}
+        downloadLibrary={downloadLibrary}
+        glossary={glossary}
         pagination={pagination}
         collection={collection}
         activeSort={activeSort}

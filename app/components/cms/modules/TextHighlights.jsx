@@ -1,3 +1,7 @@
+import CmsLink from '~/components/cms/CmsLink';
+import UiIcon from '~/components/icons/UiIcon';
+import {linkDestination} from '~/lib/cms-links';
+import {strapiMedia, strapiSrcSet, warnMissingAlt} from '~/lib/strapi-media';
 import {useTrackingRoot} from '~/lib/tracking';
 import styles from './TextHighlights.module.css';
 
@@ -15,6 +19,10 @@ import styles from './TextHighlights.module.css';
  * result gives the hydrant a class"), with no bullets it is just heading and
  * copy.
  *
+ * `highlightStyle` "cards" draws the notes as white bordered cards, and
+ * `background` "grey" tints the band (sprint-06 hifi_prebuilttestkits.html,
+ * "We make what's in the box").
+ *
  * @param {{
  *   data: {
  *     eyebrow?: string,
@@ -23,10 +31,15 @@ import styles from './TextHighlights.module.css';
  *     takeaway?: string,
  *     bullets?: Array<{id: number, label: string}>,
  *     highlights?: Array<{id: number, label: string, body?: string}>,
+ *     highlightStyle?: 'lines' | 'cards' | null,
+ *     image?: {url?: string, alternativeText?: string, width?: number, height?: number} | null,
+ *     link?: object | null,
+ *     background?: 'white' | 'grey' | null,
  *   },
+ *   baseUrl?: string,
  * }} props
  */
-export default function TextHighlights({data}) {
+export default function TextHighlights({data, baseUrl}) {
   const trackingRoot = useTrackingRoot();
   const {
     eyebrow,
@@ -35,6 +48,10 @@ export default function TextHighlights({data}) {
     takeaway,
     bullets = [],
     highlights = [],
+    highlightStyle,
+    image,
+    link,
+    background,
   } = data ?? {};
 
   if (!heading) return null;
@@ -49,9 +66,40 @@ export default function TextHighlights({data}) {
     .map((p) => p.trim())
     .filter(Boolean);
 
+  // Only the non-defaults get a class. Modules saved before these fields
+  // existed come back null, which means the defaults: white, and lines.
+  const backgroundClass = background === 'grey' ? styles.grey : '';
+  const highlightsClass = highlightStyle === 'cards' ? styles.cards : '';
+  const imageUrl = strapiMedia(image?.url, baseUrl);
+  if (imageUrl) warnMissingAlt(image, 'Text & Highlights image');
+  const hasLink = Boolean(link?.linkText && linkDestination(link));
+
   return (
-    <section {...trackingRoot} className={styles.section}>
-      <div className={styles.inner}>
+    <section
+      {...trackingRoot}
+      className={`${styles.section} ${backgroundClass}`.trim()}
+    >
+      <div
+        className={
+          imageUrl ? `${styles.inner} ${styles.withImage}` : styles.inner
+        }
+      >
+        {/* A photo takes the left column (sprint-06 hifi_monsterhardware.html);
+            everything else then stacks in the right one, by CSS. */}
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            srcSet={strapiSrcSet(image, baseUrl)}
+            sizes="(max-width: 1099px) 95vw, 660px"
+            alt={image.alternativeText ?? ''}
+            width={image.width}
+            height={image.height}
+            className={styles.photo}
+            loading="lazy"
+            decoding="async"
+            data-reveal="left"
+          />
+        ) : null}
         <div className={styles.copy}>
           {eyebrow ? (
             <p className={styles.eyebrow} data-reveal style={{'--reveal-i': 0}}>
@@ -100,7 +148,7 @@ export default function TextHighlights({data}) {
         </div>
 
         {highlights.length > 0 ? (
-          <div className={styles.highlights}>
+          <div className={`${styles.highlights} ${highlightsClass}`.trim()}>
             {highlights.map((item, i) => (
               <div
                 className={styles.highlight}
@@ -108,12 +156,21 @@ export default function TextHighlights({data}) {
                 data-reveal
                 style={{'--reveal-i': i + 3}}
               >
-                <p className={styles.highlightLabel}>{item.label}</p>
+                <h3 className={styles.highlightLabel}>{item.label}</h3>
                 {item.body ? (
                   <p className={styles.highlightBody}>{item.body}</p>
                 ) : null}
               </div>
             ))}
+          </div>
+        ) : null}
+
+        {hasLink ? (
+          <div className={styles.linkRow}>
+            <CmsLink link={link} className={styles.link} trackRole="link">
+              {link.linkText}
+              <UiIcon name="chevron" className={styles.linkIcon} />
+            </CmsLink>
           </div>
         ) : null}
       </div>

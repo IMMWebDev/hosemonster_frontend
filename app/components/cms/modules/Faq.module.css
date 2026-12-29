@@ -57,6 +57,16 @@
   margin: var(--space-2) 0 0;
 }
 
+/* An optional line under the heading. */
+.body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-body);
+  margin: var(--space-3) 0 0;
+}
+
 /* Ruled rows, the rule above the first one too. */
 .list {
   border-top: var(--border-width) solid var(--color-border);

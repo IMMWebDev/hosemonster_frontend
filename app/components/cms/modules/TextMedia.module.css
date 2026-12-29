@@ -224,6 +224,105 @@
 
 /*
  * -----------------------------------------------------------------------------
+ * TEXT BLOCKS — sprint-06 hifi_nfpacompliance.html
+ * -----------------------------------------------------------------------------
+ * Titled pieces of rich text. A long read beside a photo: even columns, both
+ * starting at the top, the photo 4:3.
+ */
+
+.withBlocks .inner {
+  align-items: flex-start;
+  gap: var(--gap-two-column);
+}
+
+.withBlocks .copy,
+.withBlocks .media {
+  flex: 1 1 0;
+}
+
+.withBlocks .media:not(.fit) {
+  aspect-ratio: 4 / 3;
+}
+
+/* A video keeps its own shape, or it would play between black bars. */
+.withBlocks .media:has(.videoWrap, .videoFrame) {
+  aspect-ratio: 16 / 9;
+}
+
+.withBlocks .heading {
+  margin-bottom: var(--space-3); /* with the column's gap, the design's 24px less a hair */
+}
+
+.block + .block {
+  margin-top: var(--space-4); /* + the column's gap */
+}
+
+/* Styleguide H3. Every property set: a bare h3 is the orange eyebrow. */
+.blockHeading {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: 0 0 10px; /* exact value from the design */
+}
+
+.navy .blockHeading,
+.navy .blockBody strong,
+.navy .blockBody a {
+  color: var(--color-text-inverse);
+}
+
+.navy .blockBody {
+  color: var(--ink-on-navy);
+}
+
+/* ---- arrow links ---- */
+
+/* The site's arrow link (Link Cards, Text & Note): dark orange, bold. */
+.arrowLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* from the design */
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body);
+  color: var(--color-text-link);
+}
+
+/* The dark orange is too dim on navy. */
+.navy .arrowLink {
+  color: var(--color-text-inverse);
+}
+
+/* The icon points down; turned to point right, and it nudges on hover. */
+.arrowIcon {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.arrowLink:hover .arrowIcon {
+  transform: translateX(4px) rotate(-90deg);
+}
+
+.arrowLink:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrowIcon {
+    transition: none;
+  }
+}
+
+/*
+ * -----------------------------------------------------------------------------
  * MEDIA
  * -----------------------------------------------------------------------------
  */
@@ -359,6 +458,21 @@
     flex: 1 1 auto;
     width: 100%;
   }
+
+  /* Stacked, 4:3 at full width would fill a tablet's screen. */
+  .withBlocks .inner {
+    align-items: stretch;
+    gap: var(--space-8);
+  }
+
+  .withBlocks .copy,
+  .withBlocks .media {
+    flex: none;
+  }
+
+  .withBlocks .media:not(.fit) {
+    aspect-ratio: 16 / 9;
+  }
 }
 
 /* mobile */
@@ -374,6 +488,11 @@
   .actions > * {
     flex: 1 1 auto;
     text-align: center;
+  }
+
+  /* An arrow link is text, not a button: it stays at the left. */
+  .actions > .arrowLink {
+    text-align: left;
   }
 
   /* A label longer than the screen ("Open The Hydrant Flow Test

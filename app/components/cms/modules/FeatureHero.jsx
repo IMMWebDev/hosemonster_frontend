@@ -74,6 +74,8 @@ export default function FeatureHero({data, baseUrl}) {
    * "standard" — treating anything that is not "tall" as standard covers both.
    */
   const sizeClass = size === 'tall' ? styles.tall : '';
+  // Body copy is small text over the photo, so it gets a longer, denser scrim.
+  const bodyClass = body ? styles.withBody : '';
   // Only wrap the trail in its column when there's a trail to show.
   const hasCrumbs = Boolean(
     breadcrumbs?.breadcrumbLabel?.trim() ||
@@ -92,7 +94,7 @@ export default function FeatureHero({data, baseUrl}) {
 
       <section
         {...trackingRoot}
-        className={`${styles.hero} ${sizeClass}`.trim()}
+        className={[styles.hero, sizeClass, bodyClass].filter(Boolean).join(' ')}
       >
         {bgUrl ? (
           <div className={styles.background} data-parallax>
