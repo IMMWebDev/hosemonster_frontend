@@ -1,4 +1,4 @@
-import {forwardRef, useCallback, useId, useRef, useState} from 'react';
+import {Fragment, forwardRef, useCallback, useId, useRef, useState} from 'react';
 import {Link} from 'react-router';
 import {Money} from '@shopify/hydrogen';
 import ProductPhoto from '~/components/ProductPhoto';
@@ -559,6 +559,23 @@ export function ProductCard({product, href: hrefOverride, loading}) {
 }
 
 /**
+ * The page numbers a phone shows: the first, the last, and the current one —
+ * or the three at whichever end it's near. Never more than five places, dots
+ * included, so the row always fits.
+ *
+ * @param {number} page
+ * @param {number} pageCount
+ * @returns {Set<number>}
+ */
+function shortPages(page, pageCount) {
+  const all = Array.from({length: pageCount}, (_, i) => i + 1);
+  if (pageCount <= 5) return new Set(all);
+  if (page <= 3) return new Set([1, 2, 3, pageCount]);
+  if (page >= pageCount - 2) return new Set([1, ...all.slice(-3)]);
+  return new Set([1, page, pageCount]);
+}
+
+/**
  * Numbered pagination — styleguide §07, "the current page fills navy".
  *
  * Real <Link>s, not buttons: a page is a distinct URL, so it should be
@@ -566,9 +583,10 @@ export function ProductCard({product, href: hrefOverride, loading}) {
  * loaders fetch the result set in one go — Shopify's cursors cannot produce a
  * link you can paste.
  *
- * Every page is listed. With a ceiling of 250 products and a page size of 12
- * that is at most 21 links, and this store's largest listing makes eight — so
- * the ellipsis logic a generic paginator ships would be dead code.
+ * Every page is listed: with a ceiling of 250 products and a page size of 12
+ * that is at most 21 links, and this store's largest listing makes eight. A
+ * phone hasn't room for eight, so there the row is ‹ 1 2 3 … 8 › — the rest
+ * are still in the markup, for crawlers, and hidden in CSS (`shortPages`).
  *
  * @param {{
  *   pagination?: {page: number, pageCount: number},
@@ -598,6 +616,7 @@ export function Pager({pagination, searchParams, anchor}) {
   };
 
   const pages = Array.from({length: pageCount}, (_, i) => i + 1);
+  const short = shortPages(page, pageCount);
 
   return (
     <nav className={styles.pager} aria-label="Pagination">
@@ -608,40 +627,50 @@ export function Pager({pagination, searchParams, anchor}) {
           rel="prev"
           data-track-id={trackId('prev-page')}
         >
-          <span aria-hidden="true">‹</span> Prev
+          <span aria-hidden="true">‹</span>
+          <span className={styles.pagerStepLabel}>Prev</span>
         </Link>
       ) : (
         <span className={`${styles.pagerStep} ${styles.pagerStepDisabled}`}>
-          <span aria-hidden="true">‹</span> Prev
+          <span aria-hidden="true">‹</span>
+          <span className={styles.pagerStepLabel}>Prev</span>
         </span>
       )}
 
       <ol className={styles.pagerPages}>
         {pages.map((n) => (
-          <li key={n}>
-            {n === page ? (
-              /*
-                The current page is not a link to itself. aria-current is what
-                tells a screen reader which one it is — the navy fill only says
-                it to people who can see it.
-              */
-              <span
-                className={`${styles.pagerPage} ${styles.pagerPageCurrent}`}
-                aria-current="page"
-              >
-                {n}
-              </span>
-            ) : (
-              <Link
-                className={styles.pagerPage}
-                to={hrefFor(n)}
-                aria-label={`Page ${n}`}
-                data-track-id={trackId(`page-${n}`)}
-              >
-                {n}
-              </Link>
-            )}
-          </li>
+          <Fragment key={n}>
+            {/* Phones: dots where the short row skips a run of pages. */}
+            {!short.has(n) && short.has(n - 1) ? (
+              <li className={styles.pagerGap} aria-hidden="true">
+                …
+              </li>
+            ) : null}
+            <li className={short.has(n) ? undefined : styles.pagerExtra}>
+              {n === page ? (
+                /*
+                  The current page is not a link to itself. aria-current is what
+                  tells a screen reader which one it is — the navy fill only says
+                  it to people who can see it.
+                */
+                <span
+                  className={`${styles.pagerPage} ${styles.pagerPageCurrent}`}
+                  aria-current="page"
+                >
+                  {n}
+                </span>
+              ) : (
+                <Link
+                  className={styles.pagerPage}
+                  to={hrefFor(n)}
+                  aria-label={`Page ${n}`}
+                  data-track-id={trackId(`page-${n}`)}
+                >
+                  {n}
+                </Link>
+              )}
+            </li>
+          </Fragment>
         ))}
       </ol>
 
@@ -652,11 +681,13 @@ export function Pager({pagination, searchParams, anchor}) {
           rel="next"
           data-track-id={trackId('next-page')}
         >
-          Next <span aria-hidden="true">›</span>
+          <span className={styles.pagerStepLabel}>Next</span>
+          <span aria-hidden="true">›</span>
         </Link>
       ) : (
         <span className={`${styles.pagerStep} ${styles.pagerStepDisabled}`}>
-          Next <span aria-hidden="true">›</span>
+          <span className={styles.pagerStepLabel}>Next</span>
+          <span aria-hidden="true">›</span>
         </span>
       )}
     </nav>

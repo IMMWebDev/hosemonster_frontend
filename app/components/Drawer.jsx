@@ -7,7 +7,9 @@ import styles from './Drawer.module.css';
 
 /**
  * A side drawer: a native <dialog> pinned to the right edge, opened with
- * showModal(). The cart and the mobile menu are both one of these.
+ * showModal(). The cart and the mobile menu are both one of these. `full` makes
+ * it a sheet over the whole screen, up from the bottom: the kit builder's
+ * bundle on a phone or tablet.
  *
  * Which drawer is open lives in Aside.Provider, so the callers that already
  * say `open('cart')` / `open('mobile')` keep working, and opening one still
@@ -24,13 +26,14 @@ import styles from './Drawer.module.css';
  * render its own loading state without remounting the dialog.
  *
  * @param {{
- *   type: 'cart' | 'mobile',
+ *   type: 'cart' | 'mobile' | 'bundle',
  *   id: string,
  *   label: string,
+ *   full?: boolean,
  *   children: import('react').ReactNode,
  * }} props
  */
-export default function Drawer({type, id, label, children}) {
+export default function Drawer({type, id, label, full = false, children}) {
   const {type: activeType, close} = useAside();
   const isOpen = activeType === type;
   const dialogRef = useRef(null);
@@ -86,6 +89,9 @@ export default function Drawer({type, id, label, children}) {
        */
       if (pushedRef.current && window.history.state?.[HISTORY_FLAG] === id) {
         historyGuard.swallow = true;
+        // The page may have rewritten its URL while the drawer was open (Start
+        // Over in the kit builder's); the entry we land on takes it over.
+        historyGuard.url = window.location.href;
         window.history.back();
       }
       pushedRef.current = false;
@@ -121,7 +127,7 @@ export default function Drawer({type, id, label, children}) {
         ref={dialogRef}
         {...trackingRoot}
         id={id}
-        className={styles.drawer}
+        className={`${styles.drawer} ${full ? styles.full : ''}`.trim()}
         aria-label={label}
         // Escape is handled below; this keeps the context in step if the
         // browser closes it some other way.
@@ -162,13 +168,17 @@ const HISTORY_FLAG = 'drawer';
  * `swallow` marks a pop the drawer caused itself (history.back() after the
  * close button), which is not a navigation either.
  */
-const historyGuard = {id: null, dismiss: null, swallow: false};
+const historyGuard = {id: null, dismiss: null, swallow: false, url: null};
 
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', (event) => {
     if (historyGuard.swallow) {
       historyGuard.swallow = false;
       event.stopImmediatePropagation();
+      if (historyGuard.url && historyGuard.url !== window.location.href) {
+        window.history.replaceState(window.history.state, '', historyGuard.url);
+      }
+      historyGuard.url = null;
       return;
     }
     if (historyGuard.id) {

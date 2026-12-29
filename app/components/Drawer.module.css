@@ -38,6 +38,24 @@
   }
 }
 
+/* The whole screen, rising from the bottom edge — where the bar that opens it
+ * is. */
+.full {
+  inset: 0;
+  width: 100vw;
+  transform: translateY(100%);
+}
+
+.full[open] {
+  transform: none;
+}
+
+@starting-style {
+  .full[open] {
+    transform: translateY(100%);
+  }
+}
+
 /*
  * Deep Navy Ink (#0b1721) as a literal: ::backdrop did not inherit custom
  * properties from :root until recently, so a var() here would silently fall
