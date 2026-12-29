@@ -1,7 +1,7 @@
-import {Image, Money} from '@shopify/hydrogen';
+import {Money} from '@shopify/hydrogen';
+import ProductPhoto from '~/components/ProductPhoto';
 import CmsLink from '~/components/cms/CmsLink';
 import {collectionSourceFor, productRefFor} from '~/lib/module-products';
-import {sharpImageProps} from '~/lib/image';
 import {Link} from 'react-router';
 import {useProductPath} from '~/lib/product-urls';
 import {useTrackId, useTrackingRoot} from '~/lib/tracking';
@@ -172,16 +172,13 @@ function ProductCard({item, product, ctaLabel, index = 0}) {
         /* Hydrogen's Image, not a raw <img>: it emits width/height and a
            Shopify CDN srcset, so the card reserves its space before the bitmap
            arrives instead of shifting the grid as each one lands. */
-        <Image
-          data={featuredImage}
-          /* The 4:3 frame in `style`, not the aspectRatio prop — the prop
-             also crops the file at the CDN. See ProductListing's card. */
+        <ProductPhoto
+          image={featuredImage}
           style={{aspectRatio: '4 / 3'}}
           sizes="(min-width: 1100px) 320px, (min-width: 700px) 45vw, 90vw"
           className={styles.cardImage}
           loading="lazy"
           alt={featuredImage.altText || ''}
-          {...sharpImageProps(featuredImage)}
         />
       ) : null}
 

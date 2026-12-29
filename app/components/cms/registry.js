@@ -322,7 +322,7 @@ export const MODULE_REGISTRY = {
                 questions: {
                   populate: {
                     helpLink: {populate: LINK_POPULATE},
-                    choices: {populate: {products: true}},
+                    choices: {populate: {products: true, image: true}},
                   },
                 },
               },

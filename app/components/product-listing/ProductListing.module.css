@@ -44,11 +44,18 @@
    * from reset.css.
    */
   height: 42px;
+  width: 188px; /* "Price: high to low": set, or it resizes with the choice */
   border-radius: var(--radius-md);
   --select-pad: var(--space-4);
   padding-block: 0;
   padding-left: var(--space-4);
   cursor: pointer;
+}
+
+/* The open list (reset.css) hangs from the right edge: it's a little wider than
+ * the control, which sits against the page's margin. */
+.sortSelect::picker(select) {
+  position-area: block-end span-inline-start;
 }
 
 .sortSelect:focus-visible {

@@ -1,6 +1,7 @@
 import {forwardRef, useCallback, useId, useRef, useState} from 'react';
 import {Link} from 'react-router';
-import {Image, Money} from '@shopify/hydrogen';
+import {Money} from '@shopify/hydrogen';
+import ProductPhoto from '~/components/ProductPhoto';
 import {
   FILTER_PARAM,
   isFilterActive,
@@ -10,7 +11,6 @@ import {
   activeFilterLabels,
 } from '~/lib/collection-filters';
 import {useProductPath} from '~/lib/product-urls';
-import {sharpImageProps} from '~/lib/image';
 import {useTrackId} from '~/lib/tracking';
 import {useIsomorphicLayoutEffect} from '~/lib/use-isomorphic-layout-effect';
 import styles from './ProductListing.module.css';
@@ -501,22 +501,13 @@ export function ProductCard({product, href: hrefOverride, loading}) {
         data-track-id={trackId(`${trackRole}-image`)}
       >
         {image ? (
-          <Image
-            /* altText cleared: Hydrogen's Image swaps an empty alt for it,
-               and the title beside it already names the product. */
-            data={{...image, altText: null}}
-            /* The 4:3 frame goes in `style`, NOT the aspectRatio prop: the
-               prop also tells Shopify's CDN to crop the file to 4:3, which
-               cut the top and bottom off square photos — no object-fit can
-               bring those pixels back. Hydrogen writes its own ratio as an
-               inline style, so only an inline style overrides it. */
+          <ProductPhoto
+            image={image}
             style={{aspectRatio: '4 / 3'}}
             sizes="(min-width: 1100px) 350px, (min-width: 700px) 45vw, 90vw"
             className={styles.cardImage}
             loading={loading}
             alt=""
-            // Small uploads served whole and untouched — see lib/image.js.
-            {...sharpImageProps(image)}
           />
         ) : null}
       </Link>

@@ -1,6 +1,6 @@
 /*
- * Photo viewer — the full-screen swipe carousel a blog post's photos open in.
- * See PhotoViewer.jsx for the reasoning. No comp exists; it's assembled from
+ * Photo viewer — the full-screen swipe carousel a blog post's photos and a
+ * product's images open in. See PhotoViewer.jsx for the reasoning. No comp exists; it's assembled from
  * the house modal (Drawer, QuickSearch), Testimonials' scroll-snap track and
  * the styleguide's navy, white and orange.
  *
@@ -8,6 +8,10 @@
  * and a "3 / 7" counter in a bar along the top, an arrow either side, and the
  * caption under the photo. On a phone the photo goes edge to edge and the
  * arrows tuck under it — swiping is the gesture there.
+ *
+ * That's the blog's, `data-tone="dark"`. A product's is "light": the same
+ * layout on white with navy controls, because product shots are cut out on
+ * white. The two differ only in the --viewer-* colours below.
  */
 
 /*
@@ -56,6 +60,20 @@
     var(--container-gutter) + var(--viewer-arrow) + var(--space-4)
   );
 
+  /* Behind the photo; the controls; what shows on a control filled with the
+   * controls' colour; an arrow's disc. */
+  --viewer-ground: color-mix(in srgb, var(--deep-navy-ink) 96%, transparent);
+  --viewer-ink: var(--color-text-inverse);
+  --viewer-on-ink: var(--color-text);
+  --viewer-disc: color-mix(in srgb, var(--deep-navy-ink) 60%, transparent);
+  /* Zoom and Close, at rest and under the pointer. */
+  --viewer-control: transparent;
+  --viewer-control-hover: color-mix(
+    in srgb,
+    var(--color-surface) 12%,
+    transparent
+  );
+
   position: fixed;
   inset: 0;
   width: 100%;
@@ -66,14 +84,25 @@
   padding: 0;
   border: 0;
   overflow: hidden;
-  background-color: color-mix(in srgb, var(--deep-navy-ink) 96%, transparent);
-  color: var(--color-text-inverse);
+  background-color: var(--viewer-ground);
+  color: var(--viewer-ink);
 
   opacity: 0;
   transition:
     opacity var(--duration-slide) var(--ease-default),
     overlay var(--duration-slide) allow-discrete,
     display var(--duration-slide) allow-discrete;
+}
+
+/* Opaque, so the page doesn't show through as grey. The controls get a white
+ * backing: a zoomed photo passes under them. */
+.dialog[data-tone='light'] {
+  --viewer-ground: var(--color-surface);
+  --viewer-ink: var(--color-text);
+  --viewer-on-ink: var(--color-text-inverse);
+  --viewer-disc: var(--color-surface);
+  --viewer-control: color-mix(in srgb, var(--color-surface) 85%, transparent);
+  --viewer-control-hover: var(--color-surface-alt);
 }
 
 .dialog[open] {
@@ -152,6 +181,9 @@
   padding: var(--viewer-top) var(--viewer-side) var(--viewer-bottom);
   scroll-snap-align: center;
   scroll-snap-stop: always;
+  /* A click can focus it (zoomable viewers); the ring would be the screen's
+   * own edge. */
+  outline: none;
 }
 
 /*
@@ -198,6 +230,63 @@
   object-fit: contain;
   border-radius: var(--radius-md);
   user-select: none;
+}
+
+/*
+ * ZOOM (usePhotoZoom.js) — a wider photo in a slide that scrolls both ways, so
+ * looking around it is ordinary scrolling. The track holds still meanwhile, so
+ * reaching the photo's edge doesn't swipe to the next one; the arrows and the
+ * counter go, for the same reason. The top bar's room stays above the photo, so its top edge
+ * can be brought out from under the buttons.
+ *
+ * `manipulation`: two quick taps are ours, not the browser's own page zoom.
+ * `clip`: while the photo glides back to size it overhangs its slide.
+ */
+.slide[data-can-zoom] {
+  overflow: clip;
+  touch-action: manipulation;
+}
+
+.slide[data-can-zoom] .image {
+  cursor: zoom-in;
+}
+
+.dialog[data-zoomed] .track {
+  overflow: hidden;
+}
+
+.slide[data-zoomed] {
+  place-items: start;
+  padding: var(--viewer-top) 0 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.slide[data-zoomed]::-webkit-scrollbar {
+  display: none;
+}
+
+.slide[data-zoomed]:active {
+  cursor: grabbing;
+}
+
+/* Auto margins centre it when it's narrower or shorter than the screen, and
+ * drop to nothing when it isn't — centring by alignment would push its left
+ * and top edges out of reach. */
+.slide[data-zoomed] .photo {
+  width: var(--photo-zoom-w);
+  margin: auto;
+}
+
+.slide[data-zoomed] .image {
+  cursor: inherit;
+  border-radius: 0;
+}
+
+.dialog[data-zoomed] :is(.arrow, .counter) {
+  visibility: hidden;
 }
 
 /*
@@ -264,37 +353,53 @@
   font-weight: var(--weight-bold);
   line-height: var(--leading-body-sm);
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-inverse);
+  color: var(--viewer-ink);
+}
+
+/* Zoom (products only) and Close, at the right whether or not there's a
+ * counter. The negative margin lines Close's × up with the gutter. */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  margin-right: calc(-1 * var(--space-2));
 }
 
 /* The drawer's and search sheet's close button — a word and an ×, 44px tall —
- * in white, with a faint white wash for hover. */
-.close {
+ * in the viewer's ink, with a faint wash of it for hover. */
+.control {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  margin-right: calc(-1 * var(--space-2));
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-md);
-  background: none;
+  background: var(--viewer-control);
   font-family: var(--font-body);
   font-size: var(--text-ui);
   font-weight: var(--weight-bold);
   line-height: var(--leading-body-sm);
-  color: var(--color-text-inverse);
+  color: var(--viewer-ink);
   cursor: pointer;
   pointer-events: auto;
   transition: background-color var(--duration-fast) var(--ease-default);
 }
 
-.close:hover {
-  background: color-mix(in srgb, var(--color-surface) 12%, transparent);
+.control:hover:not([aria-disabled='true']) {
+  background: var(--viewer-control-hover);
 }
 
-.closeIcon {
+/* This photo is already at its full size. The label and icon fade, not the
+ * button, so its focus ring doesn't (as the arrows at the ends). */
+.control[aria-disabled='true'] {
+  color: color-mix(in srgb, var(--viewer-ink) 40%, transparent);
+  cursor: default;
+}
+
+.controlIcon {
   flex: 0 0 auto;
 }
 
@@ -313,7 +418,7 @@
 /*
  * Round, like Testimonials' arrows, but drawn for a dark ground: a navy disc
  * with a faint white ring, so it reads over a photo as well as the dark
- * space. Hover turns it white with a navy chevron.
+ * space. Hover turns it white with a navy chevron. (Light: the reverse.)
  */
 .arrow {
   position: absolute;
@@ -325,10 +430,10 @@
   height: var(--viewer-arrow);
   padding: 0; /* the icon centres itself; padding would bias it */
   border: var(--border-width-thick) solid
-    color-mix(in srgb, var(--color-surface) 35%, transparent);
+    color-mix(in srgb, var(--viewer-ink) 35%, transparent);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--deep-navy-ink) 60%, transparent);
-  color: var(--color-text-inverse);
+  background: var(--viewer-disc);
+  color: var(--viewer-ink);
   cursor: pointer;
   translate: 0 -50%;
   transition:
@@ -346,9 +451,9 @@
 }
 
 .arrow:hover:not([aria-disabled='true']) {
-  border-color: var(--color-surface);
-  background: var(--color-surface);
-  color: var(--color-text);
+  border-color: var(--viewer-ink);
+  background: var(--viewer-ink);
+  color: var(--viewer-on-ink);
 }
 
 /*
@@ -360,8 +465,8 @@
  * the last photo with focus still on Next — exactly when the ring must show.
  */
 .arrow[aria-disabled='true'] {
-  border-color: color-mix(in srgb, var(--color-surface) 12%, transparent);
-  color: color-mix(in srgb, var(--color-text-inverse) 30%, transparent);
+  border-color: color-mix(in srgb, var(--viewer-ink) 12%, transparent);
+  color: color-mix(in srgb, var(--viewer-ink) 30%, transparent);
   cursor: default;
 }
 
@@ -380,7 +485,7 @@
 
 /* A caption long enough to scroll is a Tab stop of its own in Chrome (a
  * keyboard user can scroll it), so it gets the ring too. */
-.close:focus-visible,
+.control:focus-visible,
 .arrow:focus-visible,
 .caption:focus-visible {
   outline: var(--border-width-thick) solid var(--color-action);
@@ -393,10 +498,10 @@
  * -----------------------------------------------------------------------------
  */
 
-/* mdTablet — the close button drops its word, as the drawer's does. */
+/* mdTablet — Zoom and Close drop their words, as the drawer's Close does. */
 @media (max-width: 699px) {
   /* Visually hidden, not removed: it's the button's accessible name. */
-  .closeLabel {
+  .controlLabel {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -405,7 +510,7 @@
     white-space: nowrap;
   }
 
-  .close {
+  .control {
     width: 44px;
     justify-content: center;
     padding: 0;
@@ -473,7 +578,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog,
   .arrow,
-  .close {
+  .control {
     transition: none;
   }
 

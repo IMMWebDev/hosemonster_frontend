@@ -1,5 +1,5 @@
 import {useId} from 'react';
-import {Image} from '@shopify/hydrogen';
+import ProductPhoto from '~/components/ProductPhoto';
 import CmsLink from '~/components/cms/CmsLink';
 import UiIcon from '~/components/icons/UiIcon';
 import {noteBodyHtml} from '~/lib/cms-note';
@@ -201,18 +201,17 @@ export default function TextTable({data, products = {}}) {
                     <th scope="row" role="rowheader">
                       {row.product?.featuredImage ? (
                         <span className={styles.productName}>
-                          {/* Decorative: the name is right beside it. The null
-                              is needed: Hydrogen swaps an empty alt for the
-                              photo's own. */}
-                          <Image
-                            data={{...row.product.featuredImage, altText: null}}
-                            alt=""
-                            width={64}
-                            height={64}
-                            sizes="64px"
-                            className={styles.productImage}
-                            loading="lazy"
-                          />
+                          {/* Decorative: the name is right beside it. */}
+                          <span className={styles.productFrame}>
+                            <ProductPhoto
+                              image={row.product.featuredImage}
+                              alt=""
+                              sizes="64px"
+                              className={styles.productImage}
+                              style={{width: '100%', height: '100%'}}
+                              loading="lazy"
+                            />
+                          </span>
                           {row.feature}
                         </span>
                       ) : (

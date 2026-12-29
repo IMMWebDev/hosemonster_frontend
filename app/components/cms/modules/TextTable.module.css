@@ -244,15 +244,18 @@
   gap: var(--space-4);
 }
 
-.productImage {
+.productFrame {
   flex: none;
-  box-sizing: border-box;
-  width: 64px !important; /* over Hydrogen's inline 100% */
+  width: 64px;
   height: 64px;
   padding: 3px;
   border: var(--border-width-thick) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.productImage {
+  display: block;
   object-fit: contain;
 }
 

@@ -1,10 +1,10 @@
-import {CartForm, Image, Money} from '@shopify/hydrogen';
+import {CartForm, Money} from '@shopify/hydrogen';
+import ProductPhoto from '~/components/ProductPhoto';
 import {Link} from 'react-router';
 import {useAside} from '~/components/Aside';
 import CmsLink from '~/components/cms/CmsLink';
 import {toCartLine} from '~/lib/cart-lines';
 import {productRefFor} from '~/lib/module-products';
-import {sharpImageProps} from '~/lib/image';
 import {useProductPath} from '~/lib/product-urls';
 import {CONTACT_PATH} from '~/lib/search';
 import {useTrackId, useTrackingRoot} from '~/lib/tracking';
@@ -82,17 +82,11 @@ export default function FeaturedProduct({data, products = {}}) {
         <div className={styles.card} data-reveal>
           <div className={styles.media}>
             {featuredImage ? (
-              <Image
-                data={featuredImage}
-                // A style, not the aspectRatio prop: the prop makes the CDN
-                // crop, and a product shot must never lose its edges.
-                style={{
-                  aspectRatio: `${featuredImage.width} / ${featuredImage.height}`,
-                }}
+              <ProductPhoto
+                image={featuredImage}
                 sizes="(min-width: 1100px) 440px, 90vw"
                 className={styles.image}
                 alt={featuredImage.altText || product.title}
-                {...sharpImageProps(featuredImage)}
               />
             ) : null}
           </div>

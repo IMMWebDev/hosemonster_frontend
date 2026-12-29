@@ -3,7 +3,7 @@ import {useLocation} from 'react-router';
 import BlockManager from '~/components/cms/BlockManager';
 import CmsLink from '~/components/cms/CmsLink';
 import AuthorCard from '~/components/cms/blog/AuthorCard';
-import {PhotoViewerProvider} from '~/components/cms/blog/PhotoViewer';
+import {PhotoViewerProvider} from '~/components/photo-viewer/PhotoViewer';
 import {
   TrackingScope,
   moduleTrackingIds,

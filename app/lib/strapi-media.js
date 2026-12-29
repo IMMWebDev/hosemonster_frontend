@@ -124,6 +124,28 @@ export function documentThumbnail(asset, baseUrl, options = {}) {
   );
 }
 
+/**
+ * An image at a set width and in the lightest format the browser takes, for a
+ * small fixed frame. Strapi's own copies keep the upload's format, and a
+ * photo uploaded as a PNG is ten to twenty times the size it needs to be.
+ *
+ * Cloudinary does it from the address (as documentThumbnail). Anywhere else
+ * the image was uploaded, this is Strapi's `large` copy.
+ *
+ * @param {StrapiImage | null | undefined} image
+ * @param {string | undefined} baseUrl - The Strapi origin (env.STRAPI_API_URL)
+ * @param {number} width
+ * @returns {string | undefined}
+ */
+export function strapiSized(image, baseUrl, width) {
+  const url = strapiMedia(image?.url, baseUrl);
+  if (!url?.includes('/image/upload/')) return strapiLargest(image, baseUrl)?.url;
+  return url.replace(
+    '/image/upload/',
+    `/image/upload/f_auto,q_auto,c_limit,w_${width}/`,
+  );
+}
+
 /** Images already reported, so a re-render doesn't repeat the warning. */
 const warnedMissingAlt = new Set();
 

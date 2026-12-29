@@ -1,9 +1,11 @@
 import {Fragment, useEffect, useId, useMemo, useReducer, useRef, useState} from 'react';
 import {BUNDLE_ATTRIBUTE, toCartLine} from '~/lib/cart-lines';
 import {useSearchParams} from 'react-router';
-import {CartForm, Image, Money} from '@shopify/hydrogen';
+import {CartForm, Money} from '@shopify/hydrogen';
 import CmsLink from '~/components/cms/CmsLink';
 import {useAside} from '~/components/Aside';
+import UiIcon from '~/components/icons/UiIcon';
+import ProductPhoto from '~/components/ProductPhoto';
 import {
   OVER_MAX,
   REVIEW_LABEL,
@@ -23,6 +25,8 @@ import {
   rowLabel,
 } from '~/lib/bundle-builder';
 import {useTrackId, useTrackingRoot} from '~/lib/tracking';
+import {strapiSized} from '~/lib/strapi-media';
+import {useDetailsAnimation} from '~/lib/use-details-animation';
 import styles from './BundleBuilder.module.css';
 
 /**
@@ -57,7 +61,7 @@ import styles from './BundleBuilder.module.css';
  *   products?: Record<string, object>,
  * }} props
  */
-export default function BundleBuilder({data, products = {}}) {
+export default function BundleBuilder({data, products = {}, baseUrl}) {
   const trackingRoot = useTrackingRoot();
   const trackId = useTrackId();
   const builder = data?.builder;
@@ -105,25 +109,27 @@ export default function BundleBuilder({data, products = {}}) {
     window.history.replaceState(window.history.state, '', url);
   }, [state]);
 
-  // A new step: bring its heading into view when it is off screen — above
-  // (Next pressed at the bottom of a long step) or well down the page (Next
-  // pressed with the hero still showing) — and move focus to it so keyboard
-  // and screen-reader users start there. The heading's scroll-margin clears
-  // the sticky header.
+  // A new step: bring the row of steps to the top of the view, with the new
+  // step under it, so you see where you've got to. Only when it isn't all in
+  // view already — it's gone off the top (Next pressed at the bottom of a long
+  // step), or the step's heading is well down the page (Next pressed with the
+  // hero still showing). Focus moves to the heading, so keyboard and
+  // screen-reader users start there.
   useEffect(() => {
     if (prevStep.current === step) return;
     prevStep.current = step;
     const heading = headingRef.current;
     if (!heading) return;
-    const {top} = heading.getBoundingClientRect();
-    if (top < 120 || top > window.innerHeight * 0.6) {
-      heading.scrollIntoView({block: 'start'});
+    const steps = progressRef.current;
+    const clear = steps ? parseFloat(getComputedStyle(steps).scrollMarginTop) : 0;
+    if (
+      steps &&
+      (steps.getBoundingClientRect().top < clear - 1 ||
+        heading.getBoundingClientRect().top > window.innerHeight * 0.6)
+    ) {
+      steps.scrollIntoView({block: 'start'});
     }
     heading.focus({preventScroll: true});
-    // On a phone the step list scrolls sideways; keep the current step in it.
-    progressRef.current
-      ?.querySelector('[aria-current]')
-      ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   }, [step]);
 
   if (!builder || stepCount === 0) return null;
@@ -159,6 +165,7 @@ export default function BundleBuilder({data, products = {}}) {
   };
 
   const isReview = step === stepCount;
+  const hasIntro = Boolean(data.eyebrow || data.heading || data.body);
   const current = model.steps[step];
   const stepComplete = (s) =>
     model.steps[s].questions.every((q) => questionAnswered(q, state, model, products));
@@ -169,20 +176,24 @@ export default function BundleBuilder({data, products = {}}) {
   return (
     <section {...trackingRoot} className={styles.section}>
       <div className={styles.inner}>
-        {data.heading ? (
+        {hasIntro ? (
           <div className={styles.intro}>
             {data.eyebrow ? <p className={styles.eyebrow}>{data.eyebrow}</p> : null}
-            <h2 className={styles.heading}>{data.heading}</h2>
+            {data.heading ? <h2 className={styles.heading}>{data.heading}</h2> : null}
             {data.body ? <p className={styles.body}>{data.body}</p> : null}
           </div>
         ) : null}
+        {/* Under a hero that already says it, nothing is shown — but the
+            steps' headings still need one to sit under. */}
+        {data.heading ? null : <h2 className="sr-only">{model.name}</h2>}
 
-        <nav className={styles.progress} aria-label="Bundle builder steps">
-          <ol
-            className={styles.progressList}
-            ref={progressRef}
-            style={{'--steps': titles.length}}
-          >
+        <nav
+          ref={progressRef}
+          className={styles.progress}
+          aria-label="Bundle builder steps"
+          style={{'--steps': titles.length}}
+        >
+          <ol className={styles.progressList}>
             {titles.map((title, i) => {
               const done = i < stepCount && stepComplete(i) && i < furthest;
               const reachable = i <= furthest;
@@ -209,35 +220,29 @@ export default function BundleBuilder({data, products = {}}) {
           </ol>
         </nav>
 
-        <div className={`${styles.layout} ${isReview ? styles.layoutReview : ''}`}>
-          <div className={styles.main}>
-            <div className={styles.stepHead}>
-              {/* Stands in for the stepper where it doesn't fit. */}
-              <div className={styles.meter} aria-hidden="true">
-                <span style={{'--progress': (step + 1) / titles.length}} />
-              </div>
-              <p className={styles.stepCount}>
-                {isReview ? 'Last step' : `Step ${step + 1} of ${stepCount}`}
-              </p>
-              <h3 className={styles.stepTitle} ref={headingRef} tabIndex={-1}>
-                {isReview ? 'Review your bundle' : current.title}
-              </h3>
-              {!isReview && current.description ? (
-                <p className={styles.stepDescription}>{current.description}</p>
-              ) : null}
-            </div>
+        <div className={styles.layout} data-review={isReview ? '' : undefined}>
+          {/* Its own row, so the step's choices and the summary beside them start
+              level under it. */}
+          <div className={styles.stepHead}>
+            <p className={styles.stepCount}>
+              {isReview ? 'Last step' : `Step ${step + 1} of ${stepCount}`}
+            </p>
+            <h3 className={styles.stepTitle} ref={headingRef} tabIndex={-1}>
+              {isReview ? 'Review your bundle' : current.title}
+            </h3>
+            {!isReview && current.description ? (
+              <p className={styles.stepDescription}>{current.description}</p>
+            ) : null}
+          </div>
 
+          <div className={styles.main}>
             {isReview ? (
-              <Summary
-                full
+              <ReviewList
                 model={model}
-                bundle={bundle}
-                state={state}
-                currentStep={step}
+                gpm={state.gpm}
+                items={bundle.items}
                 onOverride={override}
-                onAdd={() => open('cart')}
                 onEdit={goTo}
-                onRestart={started ? restart : null}
               />
             ) : (
               <div className={styles.questions}>
@@ -249,6 +254,7 @@ export default function BundleBuilder({data, products = {}}) {
                     model={model}
                     state={state}
                     products={products}
+                    baseUrl={baseUrl}
                     act={act}
                   />
                 ))}
@@ -297,37 +303,44 @@ export default function BundleBuilder({data, products = {}}) {
             </div>
           </div>
 
-          {!isReview ? (
-            <div className={styles.side}>
-              <Summary
-                model={model}
-                bundle={bundle}
-                state={state}
-                currentStep={step}
-                onOverride={override}
-                onAdd={() => open('cart')}
-                onEdit={goTo}
-                onReview={() => goTo(stepCount)}
-                onRestart={started ? restart : null}
-              />
-            </div>
-          ) : null}
+          <div className={styles.side}>
+            <Summary
+              review={isReview}
+              model={model}
+              bundle={bundle}
+              state={state}
+              currentStep={step}
+              onAdd={() => open('cart')}
+              onEdit={goTo}
+              onReview={() => goTo(stepCount)}
+              onRestart={started ? restart : null}
+            />
+          </div>
         </div>
 
         {/* Narrow screens: the summary sits below the step, so the running
-            total stays in reach on a bar pinned to the bottom of the view. */}
-        {!isReview ? (
-          <div className={styles.mobileBar}>
-            <div className={styles.mobileTotal}>
-              <span className={styles.mobileTotalLabel}>
-                {bundle.complete
-                  ? `${bundle.items.length} ${bundle.items.length === 1 ? 'item' : 'items'}`
-                  : choicesLeft(bundle)}
-              </span>
-              <strong>
-                <Price amount={bundle.subtotal} currencyCode={bundle.currencyCode} />
-              </strong>
-            </div>
+            total and what comes next — the review, then the cart — stay in
+            reach on a bar pinned to the bottom of the view. */}
+        <div className={styles.mobileBar}>
+          <div className={styles.mobileTotal}>
+            <span className={styles.mobileTotalLabel}>
+              {bundle.complete
+                ? `${bundle.items.length} ${bundle.items.length === 1 ? 'item' : 'items'}`
+                : choicesLeft(bundle)}
+            </span>
+            <strong>
+              <Price amount={bundle.subtotal} currencyCode={bundle.currencyCode} />
+            </strong>
+          </div>
+          {isReview ? (
+            <AddBundle
+              model={model}
+              bundle={bundle}
+              onAdd={() => open('cart')}
+              trackRole="mobile-add-to-cart"
+              short
+            />
+          ) : (
             <button
               type="button"
               className="btn btn--primary"
@@ -337,8 +350,8 @@ export default function BundleBuilder({data, products = {}}) {
             >
               Review
             </button>
-          </div>
-        ) : null}
+          )}
+        </div>
       </div>
     </section>
   );
@@ -455,9 +468,9 @@ function choicesLeft(bundle) {
 /* -------------------------------------------------------------------------- */
 
 /**
- * @param {{q: object, qIndex: number, model: object, state: object, products: object, act: Function}} props
+ * @param {{q: object, qIndex: number, model: object, state: object, products: object, baseUrl?: string, act: Function}} props
  */
-function Question({q, qIndex, model, state, products, act}) {
+function Question({q, qIndex, model, state, products, baseUrl, act}) {
   const fieldsetRef = useRef(null);
   const trackId = useTrackId();
   if (q.questionType === 'pumpRating') {
@@ -487,6 +500,17 @@ function Question({q, qIndex, model, state, products, act}) {
     });
   }
 
+  // What each pick would really do — priced after later answers are repaired,
+  // with any change to them spelled out on the card.
+  const previews = q.choices.map((_, c) =>
+    q.questionType === 'product' && availability[c].available
+      ? previewChoice(model, state, products, qIndex, c)
+      : null,
+  );
+  const photos = q.choices.map((choice, c) => choiceImage(choice, previews[c]?.res, products));
+  // What "No Elbow" goes without: the question's first product.
+  const without = photos.find(Boolean) ?? null;
+
   return (
     <fieldset className={styles.question} ref={fieldsetRef} tabIndex={-1}>
       <legend className={styles.legend}>
@@ -506,12 +530,7 @@ function Question({q, qIndex, model, state, products, act}) {
       >
         {q.choices.map((choice, c) => {
           const selected = chosen.includes(c);
-          // What this pick would really do — priced after later answers are
-          // repaired, with any change to them spelled out on the card.
-          const preview =
-            q.questionType === 'product' && availability[c].available
-              ? previewChoice(model, state, products, qIndex, c)
-              : null;
+          const preview = previews[c];
 
           const onChange = () =>
             multiple
@@ -537,6 +556,9 @@ function Question({q, qIndex, model, state, products, act}) {
               selected={selected}
               availability={availability[c]}
               res={preview?.res ?? null}
+              photo={photos[c]}
+              without={without}
+              baseUrl={baseUrl}
               changes={selected ? [] : (preview?.changes ?? [])}
               onChange={onChange}
               trackRole={`choice-${keyRole(q.key)}-${c + 1}`}
@@ -605,7 +627,6 @@ function Question({q, qIndex, model, state, products, act}) {
 function PumpRating({q, model, state, act}) {
   const id = useId();
   const trackId = useTrackId();
-  const row = rowFor(model, state.gpm);
   const max = model.rows[model.rows.length - 1];
   const overLabel =
     model.overMaxLabel ||
@@ -642,40 +663,62 @@ function PumpRating({q, model, state, act}) {
           announced, so the first rating picked used to be read out as
           nothing. */}
       <div aria-live="polite">
-      {row ? (
-        <div className={styles.readout}>
-          <p className={styles.readoutLines}>
-            <strong>{row.lines}</strong> test {row.lines === 1 ? 'line' : 'lines'}
-          </p>
-          <ul className={styles.readoutFlows} role="list">
-            {row.flowPerLine100 ? (
-              <li>
-                100% test: {row.streams100 ?? row.lines} of {row.lines} flowing at{' '}
-                {row.flowPerLine100} GPM each
-              </li>
-            ) : null}
-            {row.flowPerLine150 ? (
-              <li>
-                150% test: all {row.lines} flowing at {row.flowPerLine150} GPM each
-              </li>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-
-      {state.gpm === OVER_MAX ? (
-        <div className={styles.overMax}>
-          {model.overMaxMessage ? <p>{model.overMaxMessage}</p> : null}
-          {model.overMaxLink ? (
-            <CmsLink
-              link={model.overMaxLink}
-              className="btn btn--secondary"
-              trackRole="over-max-cta"
-            />
-          ) : null}
-        </div>
-      ) : null}
+        <PumpResult model={model} gpm={state.gpm} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * What the pump's rating works out to — how many test lines, and the flow each
+ * carries — or, for a pump past the table, how to get help. Under the menu it's
+ * chosen from, and on the review step, where `showRating` puts the rating
+ * itself in front.
+ *
+ * @param {{model: object, gpm: number | 'over' | null, showRating?: boolean}} props
+ */
+function PumpResult({model, gpm, showRating = false}) {
+  const row = rowFor(model, gpm);
+
+  if (gpm === OVER_MAX) {
+    return (
+      <div className={styles.overMax}>
+        {model.overMaxMessage ? <p>{model.overMaxMessage}</p> : null}
+        {model.overMaxLink ? (
+          <CmsLink
+            link={model.overMaxLink}
+            className="btn btn--secondary"
+            trackRole="over-max-cta"
+          />
+        ) : null}
+      </div>
+    );
+  }
+  if (!row) return null;
+
+  return (
+    <div className={styles.readout}>
+      {showRating ? (
+        <p className={styles.readoutLines}>
+          <strong>{rowLabel(row)}</strong> pump
+        </p>
+      ) : null}
+      <p className={styles.readoutLines}>
+        <strong>{row.lines}</strong> test {row.lines === 1 ? 'line' : 'lines'}
+      </p>
+      <ul className={styles.readoutFlows} role="list">
+        {row.flowPerLine100 ? (
+          <li>
+            100% test: {row.streams100 ?? row.lines} of {row.lines} flowing at{' '}
+            {row.flowPerLine100} GPM each
+          </li>
+        ) : null}
+        {row.flowPerLine150 ? (
+          <li>
+            150% test: all {row.lines} flowing at {row.flowPerLine150} GPM each
+          </li>
+        ) : null}
+      </ul>
     </div>
   );
 }
@@ -683,20 +726,28 @@ function PumpRating({q, model, state, act}) {
 /**
  * The client's "info bubble". A native disclosure: it works before hydration,
  * is keyboard- and screen-reader-friendly out of the box, and on a phone opens
- * in place rather than as a hover tooltip nobody can reach.
+ * in place rather than as a hover tooltip nobody can reach. It slides open, as
+ * the site's other disclosures do (useDetailsAnimation).
  *
  * @param {{text?: string, trackRole?: string}} props
  */
 function Info({text, trackRole}) {
   const trackId = useTrackId();
+  const {detailsRef, panelRef, onSummaryClick} = useDetailsAnimation();
   if (!text) return null;
   return (
-    <details className={styles.info}>
-      <summary className={styles.infoToggle} data-track-id={trackId(trackRole)}>
+    <details ref={detailsRef} className={styles.info}>
+      <summary
+        className={styles.infoToggle}
+        onClick={onSummaryClick}
+        data-track-id={trackId(trackRole)}
+      >
         <InfoIcon />
         <span>Why This Matters</span>
       </summary>
-      <p className={styles.infoText}>{text}</p>
+      <div ref={panelRef} className={styles.infoPanel}>
+        <p className={styles.infoText}>{text}</p>
+      </div>
     </details>
   );
 }
@@ -705,18 +756,17 @@ function Info({text, trackRole}) {
  * @param {{
  *   name: string, multiple: boolean, choice: object, selected: boolean,
  *   availability: {available: boolean, reason: string},
- *   res: ReturnType<typeof resolveChoice> | null, onChange: () => void,
- *   trackRole?: string,
+ *   res: ReturnType<typeof resolveChoice> | null, photo?: object | null,
+ *   without?: object | null,
+ *   baseUrl?: string, onChange: () => void, trackRole?: string,
  * }} props
  */
-function ChoiceCard({name, multiple, choice, selected, availability, res, changes = [], onChange, trackRole}) {
+function ChoiceCard({name, multiple, choice, selected, availability, res, photo, without, baseUrl, changes = [], onChange, trackRole}) {
   const trackId = useTrackId();
   const disabled = !availability.available;
-  const first = res?.items?.[0];
-  const image = first?.variant?.image ?? first?.product?.featuredImage;
   const price = res ? choicePrice(res) : null;
-  // Whenever more than one of anything goes in, spell out "2 × $807" so the
-  // total isn't read as the price of one.
+  // Whenever more than one of anything goes in, spell out "2 × $807" under the
+  // total, so it isn't read as the price of one.
   const breakdown =
     price?.total != null && res.items.some((i) => i.quantity > 1)
       ? res.items.filter((i) => i.quantity)
@@ -739,13 +789,12 @@ function ChoiceCard({name, multiple, choice, selected, availability, res, change
         onChange={onChange}
         data-track-id={trackId(trackRole)}
       />
-      <span className={styles.cardMedia} aria-hidden="true">
-        {image?.url ? (
-          <Image data={image} width={72} height={72} sizes="72px" alt="" className={styles.cardImage} />
-        ) : (
-          <span className={styles.cardMediaEmpty} />
-        )}
-      </span>
+      <ChoiceMedia
+        choice={choice}
+        product={photo}
+        without={!disabled && !price ? without : null}
+        baseUrl={baseUrl}
+      />
       <span className={styles.cardBody}>
         <span className={styles.cardTitleRow}>
           <span className={styles.cardTitle}>{choice.label}</span>
@@ -768,15 +817,13 @@ function ChoiceCard({name, multiple, choice, selected, availability, res, change
               {price.from ? 'From ' : 'Adds '}
               <Price amount={price.total} currencyCode={price.currencyCode} />
               {breakdown ? (
-                <span className={styles.muted}>
-                  {' ('}
+                <span className={styles.cardBreakdown}>
                   {breakdown.map((i, k) => (
                     <Fragment key={i.entryKey}>
                       {k ? ' + ' : ''}
                       {i.quantity} × <Price amount={unitPrice(i)} currencyCode={price.currencyCode} />
                     </Fragment>
                   ))}
-                  {')'}
                 </span>
               ) : null}
             </>
@@ -790,6 +837,63 @@ function ChoiceCard({name, multiple, choice, selected, availability, res, change
         <CheckIcon />
       </span>
     </label>
+  );
+}
+
+/**
+ * The photo of the first product a choice adds, or null. A choice that can't be
+ * picked right now resolves to nothing, but still has its product to show.
+ *
+ * @param {object} choice
+ * @param {ReturnType<typeof resolveChoice> | null | undefined} res
+ * @param {Record<string, object>} products
+ */
+function choiceImage(choice, res, products) {
+  const first = res?.items?.[0];
+  return (
+    first?.variant?.image ??
+    first?.product?.featuredImage ??
+    products[choice.products?.[0]?.productHandle?.trim()]?.featuredImage ??
+    null
+  );
+}
+
+/**
+ * The top of a choice's card. Never blank, which looked broken:
+ *
+ *   - the product it adds;
+ *   - else the choice's own photo from Strapi ("Open Atmosphere"), edge to edge;
+ *   - else, for a choice that adds nothing ("No Elbow"), what it goes without,
+ *     faded, under a "none" sign;
+ *   - else — not out yet, no photo — the brand's mark.
+ *
+ * @param {{choice: object, product: object | null, without: object | null, baseUrl?: string}} props
+ */
+function ChoiceMedia({choice, product, without, baseUrl}) {
+  const own = product ? undefined : strapiSized(choice.image, baseUrl, 700);
+  const photo = product ?? (own ? null : without);
+  return (
+    <span
+      className={styles.cardMedia}
+      data-kind={product ? 'product' : own ? 'photo' : without ? 'none' : 'missing'}
+      aria-hidden="true"
+    >
+      {photo ? (
+        <ProductPhoto
+          image={photo}
+          sizes="(min-width: 700px) 340px, 112px"
+          alt=""
+          className={styles.cardImage}
+          style={{width: '100%', height: '100%'}}
+        />
+      ) : null}
+      {own ? <img src={own} alt="" className={styles.cardPhoto} loading="lazy" /> : null}
+      {!product && !own ? (
+        <span className={without ? styles.cardNone : styles.cardFlame}>
+          {without ? <UiIcon name="none" size={56} /> : null}
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -824,26 +928,121 @@ function VariantChip({name, choice, selected, availability, onChange, trackRole}
 /* -------------------------------------------------------------------------- */
 
 /**
- * The running bundle: beside the steps (compact), and as the review step
- * (`full`, where every product option can still be set or changed).
+ * The bundle's items under the step that added them, in step order.
  *
- * Items are grouped under the step that added them, each group with an Edit
- * link back to its step — the quickest way to change one answer, and on
- * narrow screens (no stepper) the way to jump back.
+ * @param {object} model
+ * @param {object[]} items
+ * @returns {Array<{step: number, title: string, items: object[]}>}
+ */
+function groupByStep(model, items) {
+  const groups = [];
+  for (const item of items) {
+    // Entry keys start with the step index ("2.0:1:0").
+    const step = Number(String(item.entryKey).split('.')[0]);
+    let group = groups.find((g) => g.step === step);
+    if (!group) {
+      group = {step, title: model.steps[step]?.title ?? '', items: []};
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups.sort((x, y) => x.step - y.step);
+}
+
+/** What the bundle is called in the cart: the builder and the pump's rating. */
+function bundleName(model, row) {
+  return row ? `${model.name} · ${rowLabel(row)}` : model.name;
+}
+
+/**
+ * The step's name with a link back to it — the quickest way to change one
+ * answer, and on narrow screens (no stepper) the way to jump back.
+ *
+ * @param {{as: 'h4' | 'h5', group: {step: number, title: string}, onEdit?: (step: number) => void}} props
+ */
+function GroupHead({as: Title, group, onEdit}) {
+  const trackId = useTrackId();
+  return (
+    <div className={styles.groupHead}>
+      <Title className={styles.groupTitle}>{group.title}</Title>
+      {onEdit ? (
+        <button
+          type="button"
+          className={styles.editLink}
+          onClick={() => onEdit(group.step)}
+          data-track-id={trackId(`edit-step-${group.step + 1}`)}
+        >
+          Edit<span className="sr-only"> {group.title}</span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The review step: the pump and what it calls for, then everything in the
+ * bundle with its photo, laid out as the cart's lines are, where each product
+ * option can still be set or changed. The total and Add to cart stay beside it in the Summary, where they've been all
+ * along.
  *
  * @param {{
- *   full?: boolean, model: object, bundle: ReturnType<typeof computeBundle>,
- *   state: object, currentStep: number, onOverride: Function, onAdd: Function,
+ *   model: object, gpm: number | 'over' | null, items: object[],
+ *   onOverride: Function, onEdit: (step: number) => void,
+ * }} props
+ */
+function ReviewList({model, gpm, items, onOverride, onEdit}) {
+  const groups = groupByStep(model, items);
+  const pumpStep = model.steps.findIndex((s) =>
+    s.questions.some((q) => q.questionType === 'pumpRating'),
+  );
+  const pump =
+    gpm != null && pumpStep >= 0
+      ? {step: pumpStep, title: model.steps[pumpStep].title}
+      : null;
+  if (!groups.length && !pump) {
+    return <p className={styles.empty}>Your choices will appear here as you build.</p>;
+  }
+  return (
+    <div className={styles.review}>
+      {pump ? (
+        <div className={styles.reviewGroup}>
+          <GroupHead as="h4" group={pump} onEdit={onEdit} />
+          <div className={styles.reviewPump}>
+            <PumpResult model={model} gpm={gpm} showRating />
+          </div>
+        </div>
+      ) : null}
+      {groups.map((group) => (
+        <div key={group.step} className={styles.reviewGroup}>
+          <GroupHead as="h4" group={group} onEdit={onEdit} />
+          <ul className={styles.items} role="list">
+            {group.items.map((item) => (
+              <ReviewItem key={item.entryKey} item={item} onOverride={onOverride} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The running bundle, beside every step: what's in it so far, the total and
+ * Add to cart. On the review step (`review`) the list is the step itself, so
+ * this is just the total — and it spells out anything still in the way.
+ *
+ * @param {{
+ *   review?: boolean, model: object, bundle: ReturnType<typeof computeBundle>,
+ *   state: object, currentStep: number, onAdd: Function,
  *   onEdit: (step: number) => void, onReview?: Function, onRestart?: Function | null,
  * }} props
  */
 function Summary({
-  full = false,
+  review = false,
   model,
   bundle,
   state,
   currentStep,
-  onOverride,
   onAdd,
   onEdit,
   onReview,
@@ -852,8 +1051,7 @@ function Summary({
   const trackId = useTrackId();
   const {row, items, subtotal, currencyCode, unavailable, missing, toChoose, complete} =
     bundle;
-  const addable = items.filter((i) => !i.pendingOption && i.variant.availableForSale);
-  const bundleLabel = row ? `${model.name} · ${rowLabel(row)}` : model.name;
+  const groups = review ? [] : groupByStep(model, items);
   const meta = row
     ? `${rowLabel(row)} pump · ${row.lines} test ${row.lines === 1 ? 'line' : 'lines'}`
     : state.gpm === OVER_MAX
@@ -864,55 +1062,15 @@ function Summary({
     ...toChoose.map((i) => `${i.pendingOption} for ${i.displayTitle ?? i.product.title}`),
   ];
 
-  // One level under the summary's own title: h5 under the compact view's h4,
-  // h4 on the review step, where that h4 gives way to the step's h3.
-  const GroupTitle = full ? 'h4' : 'h5';
-
-  // Entry keys start with the step index ("2.0:1:0").
-  /** @type {Array<{step: number, title: string, items: object[]}>} */
-  const groups = [];
-  for (const item of items) {
-    const s = Number(String(item.entryKey).split('.')[0]);
-    let group = groups.find((g) => g.step === s);
-    if (!group) {
-      group = {step: s, title: model.steps[s]?.title ?? '', items: []};
-      groups.push(group);
-    }
-    group.items.push(item);
-  }
-  groups.sort((x, y) => x.step - y.step);
-
-  /*
-   * Each line tagged with the bundle it came from, so the cart can show them
-   * as a set. toCartLine carries the product into selectedVariant, which is
-   * what Hydrogen's optimistic cart draws the line from while the request is
-   * in flight — without it every line logs an error and the drawer opens
-   * empty.
-   */
-  const lines = addable.map((i) =>
-    toCartLine({
-      product: i.product,
-      variant: i.variant,
-      quantity: i.quantity,
-      attributes: [{key: BUNDLE_ATTRIBUTE, value: bundleLabel}],
-    }),
-  );
-
   return (
     <div
-      className={`${styles.summary} ${full ? styles.summaryFull : ''}`}
+      className={styles.summary}
       role="region"
       aria-label="Your bundle"
     >
       <div className={styles.summaryHead}>
-        {/* On the review step the page heading already says "Review your
-            bundle"; the pump line leads instead of a second title. */}
         <div className={styles.summaryTitleRow}>
-          {full ? (
-            <p className={styles.summaryMetaLead}>{meta}</p>
-          ) : (
-            <h4 className={styles.summaryTitle}>Your bundle</h4>
-          )}
+          <h4 className={styles.summaryTitle}>Your bundle</h4>
           {onRestart ? (
             <button
               type="button"
@@ -925,42 +1083,27 @@ function Summary({
             </button>
           ) : null}
         </div>
-        {full ? null : <p className={styles.summaryMeta}>{meta}</p>}
+        <p className={styles.summaryMeta}>{meta}</p>
       </div>
 
       {groups.length ? (
         <div className={styles.groups}>
           {groups.map((group) => (
             <div key={group.step} className={styles.group}>
-              <div className={styles.groupHead}>
-                <GroupTitle className={styles.groupTitle}>
-                  {group.title}
-                </GroupTitle>
-                {group.step !== currentStep ? (
-                  <button
-                    type="button"
-                    className={styles.editLink}
-                    onClick={() => onEdit(group.step)}
-                    data-track-id={trackId(`edit-step-${group.step + 1}`)}
-                  >
-                    Edit<span className="sr-only"> {group.title}</span>
-                  </button>
-                ) : null}
-              </div>
+              <GroupHead
+                as="h5"
+                group={group}
+                onEdit={group.step === currentStep ? undefined : onEdit}
+              />
               <ul className={styles.items} role="list">
                 {group.items.map((item) => (
-                  <SummaryItem
-                    key={item.entryKey}
-                    item={item}
-                    full={full}
-                    onOverride={onOverride}
-                  />
+                  <SummaryItem key={item.entryKey} item={item} />
                 ))}
               </ul>
             </div>
           ))}
         </div>
-      ) : (
+      ) : review ? null : (
         <p className={styles.empty}>Your choices will appear here as you build.</p>
       )}
 
@@ -975,7 +1118,7 @@ function Summary({
           review spells out exactly what's left. */}
       {stillToChoose.length ? (
         <p className={styles.status}>
-          {full ? `Still to choose: ${stillToChoose.join(', ')}.` : `${choicesLeft(bundle)}.`}
+          {review ? `Still to choose: ${stillToChoose.join(', ')}.` : `${choicesLeft(bundle)}.`}
           {items.some((i) => i.pendingOption)
             ? ' “From” prices aren’t in the subtotal until they’re final.'
             : ''}
@@ -986,52 +1129,14 @@ function Summary({
         <p className={styles.notice}>
           {unavailable.length === 1 ? '1 item' : `${unavailable.length} items`} can’t be
           bought online yet and won’t be added to the cart
-          {full ? `: ${unavailable.map((i) => i.product.title).join(', ')}` : ''}. Contact us
+          {review ? `: ${unavailable.map((i) => i.product.title).join(', ')}` : ''}. Contact us
           to order {unavailable.length === 1 ? 'it' : 'them'}.
         </p>
       ) : null}
 
-      {/*
-        One LinesAdd for the whole bundle, each line tagged with the bundle it
-        came from so it reads as a set in the cart and in the order. Items
-        Shopify won't sell online are left out and listed above — sending
-        them would fail the whole request. One shared fetcher key, so the side
-        summary and the review screen see the same in-flight add.
-      */}
-      <CartForm
-        route="/cart"
-        fetcherKey="bundle-builder-add"
-        inputs={{lines}}
-        action={CartForm.ACTIONS.LinesAdd}
-      >
-        {(fetcher) => {
-          const problems = [
-            ...(fetcher.data?.errors ?? []),
-            ...(fetcher.data?.warnings ?? []),
-          ];
-          return (
-            <>
-              <button
-                type="submit"
-                className={`btn btn--primary ${styles.addButton}`}
-                disabled={!complete || lines.length === 0 || fetcher.state !== 'idle'}
-                onClick={onAdd}
-                data-track-id={trackId('add-to-cart')}
-              >
-                {fetcher.state !== 'idle' ? 'Adding…' : 'Add Bundle to Cart'}
-              </button>
-              {fetcher.state === 'idle' && problems.length ? (
-                <p className={styles.notice} role="alert">
-                  Some items couldn’t be added:{' '}
-                  {problems.map((p) => p.message).filter(Boolean).join(' ')}
-                </p>
-              ) : null}
-            </>
-          );
-        }}
-      </CartForm>
+      <AddBundle model={model} bundle={bundle} onAdd={onAdd} trackRole="add-to-cart" />
 
-      {!full && complete && onReview ? (
+      {!review && complete && onReview ? (
         <button
           type="button"
           className={styles.textButton}
@@ -1042,6 +1147,73 @@ function Summary({
         </button>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Add the whole bundle to the cart: one LinesAdd, each line tagged with the
+ * bundle it came from so it reads as a set in the cart and in the order. Items
+ * Shopify won't sell online are left out, and the Summary lists them — sending
+ * them would fail the whole request. One shared fetcher key, so the summary's
+ * button and the pinned bar's (`short`) see the same add in flight.
+ *
+ * @param {{
+ *   model: object, bundle: ReturnType<typeof computeBundle>, onAdd: Function,
+ *   trackRole: string, short?: boolean,
+ * }} props
+ */
+function AddBundle({model, bundle, onAdd, trackRole, short = false}) {
+  const trackId = useTrackId();
+  /*
+   * toCartLine carries the product into selectedVariant, which is what
+   * Hydrogen's optimistic cart draws the line from while the request is in
+   * flight — without it every line logs an error and the drawer opens empty.
+   */
+  const lines = bundle.items
+    .filter((i) => !i.pendingOption && i.variant.availableForSale)
+    .map((i) =>
+      toCartLine({
+        product: i.product,
+        variant: i.variant,
+        quantity: i.quantity,
+        attributes: [{key: BUNDLE_ATTRIBUTE, value: bundleName(model, bundle.row)}],
+      }),
+    );
+
+  return (
+    <CartForm
+      route="/cart"
+      fetcherKey="bundle-builder-add"
+      inputs={{lines}}
+      action={CartForm.ACTIONS.LinesAdd}
+    >
+      {(fetcher) => {
+        const problems = [
+          ...(fetcher.data?.errors ?? []),
+          ...(fetcher.data?.warnings ?? []),
+        ];
+        const label = short ? 'Add to Cart' : 'Add Bundle to Cart';
+        return (
+          <>
+            <button
+              type="submit"
+              className={`btn btn--primary ${styles.addButton}`}
+              disabled={!bundle.complete || lines.length === 0 || fetcher.state !== 'idle'}
+              onClick={onAdd}
+              data-track-id={trackId(trackRole)}
+            >
+              {fetcher.state !== 'idle' ? 'Adding…' : label}
+            </button>
+            {!short && fetcher.state === 'idle' && problems.length ? (
+              <p className={styles.notice} role="alert">
+                Some items couldn’t be added:{' '}
+                {problems.map((p) => p.message).filter(Boolean).join(' ')}
+              </p>
+            ) : null}
+          </>
+        );
+      }}
+    </CartForm>
   );
 }
 
@@ -1103,18 +1275,19 @@ function VariantSelect({id, item, className, onChange, trackRole}) {
   );
 }
 
-/** @param {{item: object, full: boolean, onOverride: Function}} props */
-function SummaryItem({item, full, onOverride}) {
-  const id = useId();
-  const variantTitle =
-    item.variant.title && item.variant.title !== 'Default Title' ? item.variant.title : '';
-  const lineTotal = Number(item.variant.price?.amount ?? 0) * item.quantity;
-  // Not settled yet (it waits on the thread, say): the lowest it can come to.
-  const fromTotal = item.pendingOption ? unitPrice(item) * item.quantity : null;
-  // The review screen lets every open or chosen option be set or changed.
-  const canChange =
-    full && item.freeOptions?.length > 0 && (item.choosable || !item.pendingOption);
+/** The variant's own name, when it has one worth showing. */
+function variantName(item) {
+  const {title} = item.variant;
+  return title && title !== 'Default Title' ? title : '';
+}
 
+/**
+ * A line in the running summary.
+ *
+ * @param {{item: object}} props
+ */
+function SummaryItem({item}) {
+  const variant = variantName(item);
   return (
     <li className={styles.item}>
       <span className={styles.itemQty}>{item.quantity}×</span>
@@ -1123,11 +1296,49 @@ function SummaryItem({item, full, onOverride}) {
         {/* "Choose …" only when it can be chosen now (a PSI range, right in the
             step). An item waiting on a later step just shows its "from" price —
             a prompt it can't act on yet read as being stuck. */}
-        {item.choosable && !canChange ? (
+        {item.choosable ? (
           <span className={styles.itemVariant}>Choose {item.pendingOption.toLowerCase()}</span>
-        ) : !item.pendingOption && variantTitle && !canChange ? (
-          <span className={styles.itemVariant}>{variantTitle}</span>
+        ) : !item.pendingOption && variant ? (
+          <span className={styles.itemVariant}>{variant}</span>
         ) : null}
+        <Unavailable item={item} />
+      </span>
+      <ItemPrice item={item} />
+    </li>
+  );
+}
+
+/**
+ * A line on the review step: the product's photo, what it is and how many, and
+ * a menu for any option that's open or was chosen here.
+ *
+ * @param {{item: object, onOverride: Function}} props
+ */
+function ReviewItem({item, onOverride}) {
+  const id = useId();
+  const image = item.variant.image ?? item.product.featuredImage;
+  const variant = variantName(item);
+  const canChange = item.freeOptions?.length > 0 && (item.choosable || !item.pendingOption);
+
+  return (
+    <li className={styles.reviewItem}>
+      <span className={styles.reviewPhoto}>
+        {image?.url ? (
+          <ProductPhoto
+            image={image}
+            alt=""
+            sizes="96px"
+            className={styles.cardImage}
+            style={{width: '100%', height: '100%'}}
+          />
+        ) : null}
+      </span>
+      <span className={styles.itemBody}>
+        <span className={styles.itemTitle}>{item.displayTitle ?? item.product.title}</span>
+        {!canChange && !item.pendingOption && variant ? (
+          <span className={styles.itemVariant}>{variant}</span>
+        ) : null}
+        <span className={styles.reviewQty}>Qty {item.quantity}</span>
         {canChange ? (
           <span className={styles.itemOption}>
             <label htmlFor={id} className={styles.itemOptionLabel}>
@@ -1142,29 +1353,43 @@ function SummaryItem({item, full, onOverride}) {
             />
           </span>
         ) : null}
-        {!item.pendingOption && !item.variant.availableForSale ? (
-          <span className={styles.itemUnavailable}>Currently unavailable online</span>
-        ) : null}
+        <Unavailable item={item} />
       </span>
-      <span className={styles.itemPrice}>
-        <span>
-          {item.pendingOption ? (
-            <>
-              <span className={styles.muted}>From </span>
-              <Price amount={fromTotal} currencyCode={item.variant.price?.currencyCode} />
-            </>
-          ) : (
-            <Price amount={lineTotal} currencyCode={item.variant.price?.currencyCode} />
-          )}
-        </span>
-        {item.quantity > 1 ? (
-          <span className={styles.itemEach}>
-            {item.pendingOption ? 'from ' : ''}
-            <Price amount={unitPrice(item)} currencyCode={item.variant.price?.currencyCode} /> each
-          </span>
-        ) : null}
-      </span>
+      <ItemPrice item={item} />
     </li>
+  );
+}
+
+/** @param {{item: object}} props */
+function Unavailable({item}) {
+  return !item.pendingOption && !item.variant.availableForSale ? (
+    <span className={styles.itemUnavailable}>Currently unavailable online</span>
+  ) : null;
+}
+
+/**
+ * The line's total, and one unit's price under it when there's more than one.
+ * "From" while the item isn't settled (it waits on the thread, say): the lowest
+ * it can come to.
+ *
+ * @param {{item: object}} props
+ */
+function ItemPrice({item}) {
+  const unit = unitPrice(item);
+  const currencyCode = item.variant.price?.currencyCode;
+  return (
+    <span className={styles.itemPrice}>
+      <span>
+        {item.pendingOption ? <span className={styles.muted}>From </span> : null}
+        <Price amount={unit * item.quantity} currencyCode={currencyCode} />
+      </span>
+      {item.quantity > 1 ? (
+        <span className={styles.itemEach}>
+          {item.pendingOption ? 'from ' : ''}
+          <Price amount={unit} currencyCode={currencyCode} /> each
+        </span>
+      ) : null}
+    </span>
   );
 }
 

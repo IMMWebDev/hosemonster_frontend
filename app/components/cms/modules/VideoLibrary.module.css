@@ -61,8 +61,10 @@
 /* The comp's select: 2px border, bold navy text, and the house chevron
  * (UiIcon's) on the right. 44px tall — the touch-target minimum. */
 .select {
-  appearance: none;
   min-height: 44px;
+  /* Room for "In-Line Pitotless Nozzle®": set, or it resizes with the choice and
+   * moves the filter beside it. */
+  width: 241px;
   max-width: 100%;
   padding: 0 40px 0 14px;
   border: var(--border-width-thick) solid var(--color-border);
