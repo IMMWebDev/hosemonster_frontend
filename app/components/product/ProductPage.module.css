@@ -91,10 +91,58 @@ a.crumbLink:hover {
   align-items: center;
   justify-content: center;
   aspect-ratio: 1 / 1;
+  min-height: 0; /* or a tall photo stretches the square to its own height */
   padding: var(--space-8);
   border: var(--border-width-thick) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+/* The stage is the button's frame; the button takes its padding, so the white
+ * around the photo opens the viewer too. */
+.stage:has(> .stageButton) {
+  padding: 0;
+}
+
+.stageButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-8);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.stageButton:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-action);
+  outline-offset: 4px; /* clear of the stage's 2px border */
+}
+
+/* A 44px disc in the corner, bordered as the thumbnails under it. */
+.stageIcon {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition: border-color var(--duration-control) var(--ease-default);
+}
+
+.stageButton:hover .stageIcon {
+  border-color: var(--color-border-strong);
 }
 
 /* The whole photo, fitted — never cropped. */
@@ -617,16 +665,16 @@ a.link:hover {
   padding-left: var(--space-5);
 }
 
-/* A small navy square, as bullets elsewhere on the site. */
+/* The orange dot from RichCopy.module.css, centred on the item's first line. */
 .prose :global(ul > li)::before {
   content: '';
   position: absolute;
-  top: 0.65em;
-  left: 2px;
-  width: 6px;
-  height: 6px;
-  border-radius: 1px;
-  background: var(--brand-navy);
+  top: calc(var(--leading-body) * 0.5em - 4px);
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-action);
 }
 
 .prose :global(ol > li) {
@@ -814,6 +862,11 @@ a.link:hover {
   /* 4:3 rather than square: the photo no longer fills the first screen. */
   .stage {
     aspect-ratio: 4 / 3;
+    min-height: auto; /* a square photo makes it square, rather than shrink */
+  }
+
+  .stage,
+  .stageButton {
     padding: var(--space-4);
   }
 
@@ -862,6 +915,7 @@ a.link:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .thumb,
+  .stageIcon,
   .chip,
   .toggle,
   .toggleBar,

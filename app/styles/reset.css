@@ -142,6 +142,150 @@ select {
   padding-right: calc(var(--select-pad) + 12px + var(--space-2));
 }
 
+/*
+ * The open list, in the site's own style: a white panel, roomy options, the
+ * chosen one navy with a check. Still the real <select> — `base-select` hands
+ * its list over to CSS and keeps the keyboard, typing to jump and screen
+ * readers as they were.
+ *
+ * Chrome and Edge 135+, Safari 27+. Anything else fails the @supports test and
+ * shows its own list. So does anything without a mouse: on a phone the built-in
+ * picker is made for thumbs.
+ *
+ * A component styles its <select> as before and none of this. One difference to
+ * know about: the control is as wide as the option showing, not the longest
+ * one, so give it a width if something beside it would move.
+ */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (hover: hover) and (pointer: fine) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    /* The option showing, on one line and centred, as the browser draws it. */
+    select {
+      display: inline-block;
+      align-content: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* The arrow is the background image above. */
+    select::picker-icon {
+      display: none;
+    }
+
+    ::picker(select) {
+      /* Cuts a long list mid-row, so it's plain there's more; never taller than
+       * the room above or below the control. */
+      max-height: min(392px, 45vh);
+      margin-block: var(--space-2);
+      padding: var(--space-2);
+      /* Down unless it doesn't fit; the default is whichever side has more room,
+       * so the same menu opened up or down depending on the scroll. */
+      position-try-order: normal;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      border: var(--border-width-thick) solid var(--color-border);
+      border-radius: var(--radius-md);
+      background-color: var(--color-surface);
+      box-shadow: var(--shadow-dropdown);
+      opacity: 0;
+      transition:
+        opacity var(--duration-fast) var(--ease-default),
+        overlay var(--duration-fast) allow-discrete,
+        display var(--duration-fast) allow-discrete;
+    }
+
+    select:open::picker(select) {
+      opacity: 1;
+    }
+
+    @starting-style {
+      select:open::picker(select) {
+        opacity: 0;
+      }
+    }
+
+    option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      min-height: 44px;
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: var(--text-ui);
+      font-weight: var(--weight-regular);
+      line-height: var(--leading-body-sm);
+      white-space: normal;
+      color: var(--color-text);
+      cursor: pointer;
+    }
+
+    option:hover,
+    option:focus-visible {
+      background-color: var(--color-surface-alt);
+    }
+
+    option:focus-visible {
+      outline: var(--border-width-thick) solid var(--color-action);
+      outline-offset: -2px;
+    }
+
+    /* Navy, as a selected chip and the pager's current page. */
+    option:checked {
+      background-color: var(--brand-navy);
+      font-weight: var(--weight-bold);
+      color: var(--color-text-inverse);
+    }
+
+    /* On the right, so every label starts at the same place. */
+    option::checkmark {
+      content: '';
+      order: 1;
+      flex: none;
+      width: 14px;
+      height: 14px;
+      margin-left: auto;
+      background-color: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+
+    /* "Choose …": the prompt, not an answer. Gone from the list when it can't be
+     * picked; quiet when it can (it clears the choice). */
+    option[value='']:disabled {
+      display: none;
+    }
+
+    option[value=''],
+    option[value='']:checked {
+      background-color: transparent;
+      font-weight: var(--weight-regular);
+      color: var(--color-text-muted);
+    }
+
+    option[value='']:hover,
+    option[value='']:focus-visible {
+      background-color: var(--color-surface-alt);
+    }
+
+    option[value='']::checkmark {
+      display: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::picker(select) {
+    transition: none;
+  }
+}
+
 input {
   border-radius: var(--radius-sm);
   border: var(--border-width) solid var(--color-border-strong);

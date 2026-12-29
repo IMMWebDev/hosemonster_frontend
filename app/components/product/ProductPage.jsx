@@ -2,11 +2,16 @@ import {Suspense, useEffect, useMemo, useState} from 'react';
 import {Await, Link, useNavigate, useRouteLoaderData} from 'react-router';
 import {CartForm, Image, Money} from '@shopify/hydrogen';
 import {useAside} from '~/components/Aside';
+import UiIcon from '~/components/icons/UiIcon';
 import PhoneLink from '~/components/PhoneLink';
+import {
+  PhotoViewerProvider,
+  usePhotoViewer,
+} from '~/components/photo-viewer/PhotoViewer';
 import QuantityStepper from '~/components/QuantityStepper';
 import {ProductCard} from '~/components/product-listing/ProductListing';
 import {toCartLine} from '~/lib/cart-lines';
-import {sharpImageProps} from '~/lib/image';
+import {fullScreenSources, sharpImageProps} from '~/lib/image';
 import {useProductPath} from '~/lib/product-urls';
 import {CONTACT_PATH} from '~/lib/search';
 import {splitDescription} from '~/lib/product-description';
@@ -49,7 +54,13 @@ export function ProductPage({product, selectedVariant, productOptions, category,
         <div className={styles.inner}>
           <Breadcrumbs product={product} category={category} />
           <div className={styles.top}>
-            <Gallery product={product} selectedVariant={selectedVariant} />
+            {/* Keyed: a related product is this same page, and shouldn't
+                open on the last one's third photo. */}
+            <Gallery
+              key={product.id}
+              product={product}
+              selectedVariant={selectedVariant}
+            />
             <BuyBox
               product={product}
               selectedVariant={selectedVariant}
@@ -144,7 +155,9 @@ function noUpscale(image) {
 /**
  * The main image on a white stage (product shots are cut out on white), with
  * thumbnails when there's more than one. Picking an option with its own photo
- * switches to it.
+ * switches to it. The main image opens the photo viewer — every image, full
+ * screen, to swipe through and zoom into — and the page comes back showing the
+ * one the visitor left it on.
  *
  * No `aspectRatio` on the Images: Hydrogen turns it into a centre crop at the
  * CDN, which cut the sides off landscape photos. Each image keeps its own
@@ -154,8 +167,12 @@ function noUpscale(image) {
  * @param {{product: object, selectedVariant: object}} props
  */
 function Gallery({product, selectedVariant}) {
-  const images = product.images?.nodes ?? [];
   const variantImage = selectedVariant?.image;
+  // A product with no images of its own can still have a variant's.
+  const images = useMemo(() => {
+    const own = product.images?.nodes ?? [];
+    return own.length || !variantImage ? own : [variantImage];
+  }, [product.images, variantImage]);
   const indexOf = (image) =>
     image ? images.findIndex((i) => i.id === image.id || i.url === image.url) : -1;
   const [active, setActive] = useState(() => Math.max(0, indexOf(variantImage)));
@@ -168,26 +185,39 @@ function Gallery({product, selectedVariant}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variantImage?.id, variantImage?.url]);
 
-  const main = images[active] ?? variantImage ?? null;
+  const main = images[active] ?? images[0] ?? null;
+
+  const slides = useMemo(
+    () =>
+      images.map((image) => ({
+        media: image,
+        ...fullScreenSources(image),
+        width: image.width ?? undefined,
+        height: image.height ?? undefined,
+        alt: image.altText || product.title,
+        caption: '',
+      })),
+    [images, product.title],
+  );
 
   return (
     <div className={styles.gallery}>
-      <div className={styles.stage}>
-        {main ? (
-          <Image
-            data={main}
-            // The stage's inner width: half the container less its padding.
-            sizes="(min-width: 1100px) 540px, (min-width: 700px) 45vw, 90vw"
-            loading="eager"
-            alt={main.altText || product.title}
-            className={styles.stageImage}
-            style={{...FILL, ...noUpscale(main)}}
-            {...sharpImageProps(main)}
-          />
-        ) : (
-          <div className={styles.stageEmpty} aria-hidden="true" />
-        )}
-      </div>
+      <PhotoViewerProvider
+        slides={slides}
+        tone="light"
+        zoomable
+        label={`${product.title} photos`}
+        onClose={setActive}
+        scopeId="product__photo-viewer"
+      >
+        <div className={styles.stage}>
+          {main ? (
+            <StageButton image={main} title={product.title} />
+          ) : (
+            <div className={styles.stageEmpty} aria-hidden="true" />
+          )}
+        </div>
+      </PhotoViewerProvider>
 
       {images.length > 1 ? (
         <ul className={styles.thumbs} role="list" aria-label="Product images">
@@ -215,6 +245,45 @@ function Gallery({product, selectedVariant}) {
         </ul>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The main image, as the button that opens the photo viewer at it. The whole
+ * stage is the target, not just the photo, and the corner icon says it opens
+ * on screens with no pointer to turn into a magnifier.
+ *
+ * @param {{image: object, title: string}} props
+ */
+function StageButton({image, title}) {
+  const viewer = usePhotoViewer();
+  const trackId = useTrackId();
+
+  return (
+    <button
+      type="button"
+      className={styles.stageButton}
+      aria-haspopup="dialog"
+      onClick={(event) =>
+        viewer?.open(viewer.indexOf(image), event.currentTarget)
+      }
+      data-track-id={trackId('image-enlarge')}
+    >
+      <Image
+        data={image}
+        // The stage's inner width: half the container less its padding.
+        sizes="(min-width: 1100px) 540px, (min-width: 700px) 45vw, 90vw"
+        loading="eager"
+        alt={image.altText || title}
+        className={styles.stageImage}
+        style={{...FILL, ...noUpscale(image)}}
+        {...sharpImageProps(image)}
+      />
+      <span className="sr-only">, view larger</span>
+      <span className={styles.stageIcon}>
+        <UiIcon name="expand" size={18} />
+      </span>
+    </button>
   );
 }
 

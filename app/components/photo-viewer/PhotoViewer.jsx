@@ -17,10 +17,20 @@ import {
   useTrackId,
   useTrackingRoot,
 } from '~/lib/tracking';
+import {DOUBLE_CLICK, usePhotoZoom} from './usePhotoZoom';
 import styles from './PhotoViewer.module.css';
 
 /**
- * Photo viewer — the full-screen swipe carousel a blog post's photos open in.
+ * Photo viewer — the full-screen swipe carousel a blog post's photos and a
+ * product's images open in.
+ *
+ * PRODUCTS (ProductPage's Gallery) hand the provider their own `slides`, and
+ * ask for `tone="light"` — product shots are cut out on white, so on the
+ * blog's navy each would be a white box — and `zoomable`, since most products
+ * have one photo and seeing it closer is the point of opening it (see
+ * usePhotoZoom.js). `onClose` tells the page which photo was showing.
+ *
+ * BLOG POSTS work out theirs from the post's modules, as follows.
  *
  * Click any photo in a post's Image or Image Gallery modules and every photo
  * in the post opens here, in the order they appear on the page, starting at
@@ -59,7 +69,7 @@ import styles from './PhotoViewer.module.css';
 
 /**
  * @typedef {{
- *   media: StrapiImage,
+ *   media: object,
  *   src: string,
  *   srcSet?: string,
  *   width?: number,
@@ -70,7 +80,7 @@ import styles from './PhotoViewer.module.css';
  *
  * @typedef {{
  *   count: number,
- *   indexOf: (media: StrapiImage | null | undefined) => number,
+ *   indexOf: (media: object | null | undefined) => number,
  *   open: (index: number, opener?: HTMLElement | null) => void,
  * }} PhotoViewerApi
  */
@@ -197,16 +207,22 @@ export function WithPhotoViewer({module, baseUrl, children}) {
 const INITIAL_VIEW = {open: false, index: 0, mounted: false, announce: false};
 
 /**
- * Collects the post's photos and renders the one viewer they open in, after
- * `children`. Nothing is in the dialog until it first opens, so a post's page
+ * Collects the post's photos — or takes a ready-made list, `slides` — and
+ * renders the one viewer they open in, after `children`. Nothing is in the dialog until it first opens, so a post's page
  * load fetches no full-size photos.
  *
  * The viewer is site UI rather than a module, so it names its own tracking
- * scope: "{page}__photo-viewer", with close / prev / next on its buttons.
+ * scope: "{page}__photo-viewer", with close / prev / next on its buttons (and
+ * zoom, when `zoomable`).
  *
  * @param {{
  *   modules?: Array<{__component?: string} & Record<string, any>>,
  *   baseUrl?: string,
+ *   slides?: PhotoSlide[],
+ *   tone?: 'dark' | 'light',
+ *   zoomable?: boolean,
+ *   label?: string,
+ *   onClose?: (index: number) => void,
  *   scopeId?: string,
  *   anchor?: string | null,
  *   children?: import('react').ReactNode,
@@ -215,14 +231,19 @@ const INITIAL_VIEW = {open: false, index: 0, mounted: false, announce: false};
 export function PhotoViewerProvider({
   modules,
   baseUrl,
+  slides: ownSlides,
+  tone = 'dark',
+  zoomable = false,
+  label = 'Photos',
+  onClose,
   scopeId,
   anchor = VIEWER_ANCHOR,
   children,
 }) {
   const {pathname} = useLocation();
   const slides = useMemo(
-    () => collectPostPhotos(modules, baseUrl),
-    [modules, baseUrl],
+    () => ownSlides ?? collectPostPhotos(modules, baseUrl),
+    [ownSlides, modules, baseUrl],
   );
   const [view, setView] = useState(INITIAL_VIEW);
   const openerRef = useRef(/** @type {HTMLElement | null} */ (null));
@@ -259,6 +280,10 @@ export function PhotoViewerProvider({
             view={view}
             setView={setView}
             openerRef={openerRef}
+            tone={tone}
+            zoomable={zoomable}
+            label={label}
+            onClose={onClose}
           />
         </TrackingScope>
       ) : null}
@@ -276,9 +301,22 @@ export function PhotoViewerProvider({
  *   view: ViewState,
  *   setView: import('react').Dispatch<import('react').SetStateAction<ViewState>>,
  *   openerRef: import('react').MutableRefObject<HTMLElement | null>,
+ *   tone: 'dark' | 'light',
+ *   zoomable: boolean,
+ *   label: string,
+ *   onClose?: (index: number) => void,
  * }} props
  */
-function PhotoViewerDialog({slides, view, setView, openerRef}) {
+function PhotoViewerDialog({
+  slides,
+  view,
+  setView,
+  openerRef,
+  tone,
+  zoomable,
+  label,
+  onClose,
+}) {
   const trackingRoot = useTrackingRoot();
   const trackId = useTrackId();
   const location = useLocation();
@@ -304,6 +342,8 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
    * heading — which photo is showing is still read from scrollLeft.
    */
   const targetRef = useRef(/** @type {number | null} */ (null));
+  // When it opened, to tell the rest of a double-click from a new click.
+  const openedAtRef = useRef(0);
 
   const count = slides.length;
   const {open: isOpen, index} = view;
@@ -366,6 +406,7 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
       wasOpenRef.current = true;
       navigatedRef.current = false;
       targetRef.current = null;
+      openedAtRef.current = performance.now();
       dialog.showModal();
       /*
        * Straight to the clicked photo, before the first frame paints —
@@ -450,10 +491,11 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
         opener.focus({preventScroll: true});
       }
       openerRef.current = null;
+      onClose?.(index);
     }
-    // `index` is read only on open — the clicked photo. After that the
-    // scroll position owns it, and re-running this on every swipe would
-    // re-open nothing and jump the track.
+    // `index` is read only on open — the clicked photo — and on close, the
+    // last one showing. In between the scroll position owns it, and
+    // re-running this on every swipe would re-open nothing and jump the track.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, dismiss]);
 
@@ -522,11 +564,41 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
     return () => dialog.removeEventListener('keydown', holdSearchKeys);
   }, [isOpen]);
 
+  const zoom = usePhotoZoom({
+    enabled: zoomable,
+    isOpen,
+    index,
+    slides,
+    trackRef,
+    onSwipe: go,
+  });
+
+  /**
+   * In or out — and if the track is still gliding to the photo, straight
+   * there first. Zooming holds the track still, which in Safari would leave it
+   * stopped between two photos.
+   *
+   * @param {{x: number, y: number}} [point]
+   */
+  function toggleZoom(point) {
+    const track = trackRef.current;
+    if (track && !zoom.zoomed) {
+      targetRef.current = null;
+      track.scrollTo({left: index * track.clientWidth, behavior: 'instant'});
+    }
+    zoom.toggle(point);
+  }
+
   /** @param {import('react').KeyboardEvent} event */
   function handleKeyDown(event) {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     // Alt+← is the browser's Back; leave modified keys alone.
     if (event.altKey || event.metaKey || event.ctrlKey) return;
+    // Zoomed in, the arrows look around the photo instead of leaving it.
+    if (zoom.zoomed) {
+      if (zoom.pan(event.key)) event.preventDefault();
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     go(event.key === 'ArrowRight' ? 1 : -1);
   }
@@ -543,11 +615,25 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
    * swipe that starts down there still moves the track under it. (On wider
    * screens the strip has no box — `display: contents` — and this is moot.)
    *
+   * In a zoomable viewer a click on the photo zooms in there, and once zoomed
+   * in a click anywhere zooms back out — unless it ended a drag.
+   *
    * @param {import('react').MouseEvent} event
    */
   function handleClick(event) {
     const target = /** @type {Element} */ (event.target);
-    if (target.closest?.('img, figcaption, button')) return;
+    if (target.closest?.('button')) return;
+    // A double-click on the photo in the page: the first click opened this,
+    // and the second would land here and close it again.
+    if (performance.now() - openedAtRef.current < DOUBLE_CLICK) return;
+    if (zoomable) {
+      if (zoom.endedDrag()) return;
+      if (zoom.zoomed || target.closest?.('img')) {
+        toggleZoom({x: event.clientX, y: event.clientY});
+        return;
+      }
+    }
+    if (target.closest?.('img, figcaption')) return;
     const strip = pagerRef.current?.getBoundingClientRect();
     if (strip && strip.height > 0 && event.clientY >= strip.top) return;
     dismiss();
@@ -555,6 +641,11 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
 
   const atStart = index <= 0;
   const atEnd = index >= count - 1;
+  // One photo: nothing to count on a product page. (A post's always counts.)
+  const showCounter = count > 1 || tone === 'dark';
+  // Kept, but disabled, on a photo that can't zoom when others might: taking
+  // it away would drop a keyboard user's focus as they arrow through.
+  const showZoom = zoomable && (zoom.canZoom || zoom.zoomed || count > 1);
 
   return (
     /*
@@ -567,7 +658,9 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
       ref={dialogRef}
       {...trackingRoot}
       className={styles.dialog}
-      aria-label="Photos"
+      data-tone={tone}
+      data-zoomed={zoom.zoomed ? '' : undefined}
+      aria-label={label}
       // Escape closes a modal dialog natively; this keeps the state in step.
       onClose={dismiss}
       onClick={handleClick}
@@ -584,10 +677,11 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
           ref={trackRef}
           className={styles.track}
           onScroll={readIndex}
+          {...zoom.dragHandlers}
           tabIndex={-1}
           role="group"
           aria-roledescription="carousel"
-          aria-label="Photos"
+          aria-label={label}
         >
           {view.mounted
             ? slides.map((slide, i) => (
@@ -604,6 +698,9 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
                   // The photo showing and its neighbours load now, so a swipe
                   // never lands on a blank; the rest wait until they're near.
                   eager={Math.abs(i - index) <= 1}
+                  zoomable={zoomable}
+                  canZoom={zoomable && i === index && zoom.canZoom}
+                  zoomedWidth={i === index ? zoom.width : undefined}
                 />
               ))
             : null}
@@ -612,18 +709,40 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
         <div className={styles.bar}>
           {/* Hidden from screen readers, which get the live line below
               rather than "3 slash 7". */}
-          <p className={styles.counter} aria-hidden="true">
-            {index + 1} / {count}
-          </p>
-          <button
-            type="button"
-            className={styles.close}
-            onClick={dismiss}
-            data-track-id={trackId('close')}
-          >
-            <span className={styles.closeLabel}>Close</span>
-            <UiIcon name="close" size={18} className={styles.closeIcon} />
-          </button>
+          {showCounter ? (
+            <p className={styles.counter} aria-hidden="true">
+              {index + 1} / {count}
+            </p>
+          ) : null}
+          <div className={styles.controls}>
+            {showZoom ? (
+              <button
+                type="button"
+                className={styles.control}
+                onClick={() => toggleZoom()}
+                aria-disabled={!zoom.canZoom && !zoom.zoomed}
+                data-track-id={trackId('zoom')}
+              >
+                <span className={styles.controlLabel}>
+                  {zoom.zoomed ? 'Zoom Out' : 'Zoom In'}
+                </span>
+                <UiIcon
+                  name={zoom.zoomed ? 'minus' : 'plus'}
+                  size={18}
+                  className={styles.controlIcon}
+                />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={styles.control}
+              onClick={dismiss}
+              data-track-id={trackId('close')}
+            >
+              <span className={styles.controlLabel}>Close</span>
+              <UiIcon name="close" size={18} className={styles.controlIcon} />
+            </button>
+          </div>
         </div>
 
         {count > 1 ? (
@@ -682,11 +801,26 @@ function PhotoViewerDialog({slides, view, setView, openerRef}) {
  * `data-caption` gives a captioned slide room for its caption under the
  * photo; one without keeps that room for the photo.
  *
- * @param {{slide: PhotoSlide, label: string, eager: boolean}} props
+ * `zoomedWidth` is set while this photo is zoomed in: that wide, in a slide
+ * that scrolls, with a sharper file to match (see useSharpWidth).
+ *
+ * @param {{
+ *   slide: PhotoSlide,
+ *   label: string,
+ *   eager: boolean,
+ *   zoomable: boolean,
+ *   canZoom: boolean,
+ *   zoomedWidth?: number,
+ * }} props
  */
-function Slide({slide, label, eager}) {
+function Slide({slide, label, eager, zoomable, canZoom, zoomedWidth}) {
   const {src, srcSet, width, height, alt, caption} = slide;
   const ratio = width && height ? width / height : undefined;
+  const sharpWidth = useSharpWidth(srcSet, zoomedWidth);
+  let sizes;
+  if (srcSet && sharpWidth) sizes = `${sharpWidth}px`;
+  else if (srcSet && ratio)
+    sizes = `min(100vw, ${Math.round(ratio * 1000) / 10}vh)`;
 
   return (
     <div
@@ -695,6 +829,12 @@ function Slide({slide, label, eager}) {
       aria-roledescription="slide"
       aria-label={label}
       data-caption={caption ? '' : undefined}
+      data-can-zoom={canZoom ? '' : undefined}
+      data-zoomed={zoomedWidth ? '' : undefined}
+      // A zoomed slide scrolls, which would make it a Tab stop (as the track).
+      // Set whether it's zoomed or not: it takes focus from a click on it, and
+      // would drop it, arrow keys and all, if the attribute then went away.
+      tabIndex={zoomable ? -1 : undefined}
     >
       <figure
         className={styles.photo}
@@ -703,6 +843,7 @@ function Slide({slide, label, eager}) {
             ? /** @type {import('react').CSSProperties} */ ({
                 '--photo-w': `${width}px`,
                 '--photo-ratio': ratio,
+                ...(zoomedWidth ? {'--photo-zoom-w': `${zoomedWidth}px`} : {}),
               })
             : undefined
         }
@@ -710,11 +851,7 @@ function Slide({slide, label, eager}) {
         <img
           src={src}
           srcSet={srcSet}
-          sizes={
-            srcSet && ratio
-              ? `min(100vw, ${Math.round(ratio * 1000) / 10}vh)`
-              : undefined
-          }
+          sizes={sizes}
           alt={alt}
           width={width}
           height={height}
@@ -729,6 +866,43 @@ function Slide({slide, label, eager}) {
       </figure>
     </div>
   );
+}
+
+/**
+ * The width to pick a file for once a photo has been zoomed — but only after
+ * that file has loaded. Changing `sizes` straight away makes the browser drop
+ * the picture it has and show nothing until the bigger one arrives, seconds on
+ * a slow connection; this way it stays, a little soft, and then sharpens. The
+ * sharp file is kept after zooming out, so there's no second swap.
+ *
+ * @param {string | undefined} srcSet
+ * @param {number | undefined} zoomedWidth
+ * @returns {number | null}
+ */
+function useSharpWidth(srcSet, zoomedWidth) {
+  const [sharpWidth, setSharpWidth] = useState(
+    /** @type {number | null} */ (null),
+  );
+
+  useEffect(() => {
+    if (!srcSet || !zoomedWidth) return undefined;
+    let current = true;
+    const width = Math.round(zoomedWidth);
+    const file = new Image();
+    file.sizes = `${width}px`;
+    file.srcset = srcSet;
+    file.decode().then(
+      () => {
+        if (current) setSharpWidth(width);
+      },
+      () => {}, // Didn't load: the photo on screen is still there.
+    );
+    return () => {
+      current = false;
+    };
+  }, [srcSet, zoomedWidth]);
+
+  return sharpWidth;
 }
 
 /**
@@ -748,8 +922,8 @@ const HISTORY_FLAG = 'photoViewer';
  *
  * Drawer.jsx keeps React Router out of its own Back by registering its
  * popstate listener before the router exists. This module can load after the
- * router — it comes with the blog route, which a client-side navigation
- * fetches later — so that ordering isn't available. A CAPTURE listener on
+ * router — it comes with the blog and product routes, which a client-side
+ * navigation fetches later — so that ordering isn't available. A CAPTURE listener on
  * window is: at the target, capturing listeners run before non-capturing
  * ones whatever order they were added in, and the router's is non-capturing.
  * stopImmediatePropagation then keeps the router from treating a pop to the

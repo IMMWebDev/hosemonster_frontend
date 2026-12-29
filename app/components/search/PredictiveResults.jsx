@@ -1,5 +1,6 @@
 import {Link} from 'react-router';
-import {Image, Money} from '@shopify/hydrogen';
+import {Money} from '@shopify/hydrogen';
+import ProductPhoto from '~/components/ProductPhoto';
 import SearchChips from '~/components/search/SearchChips';
 import {
   SEARCH_PATH,
@@ -372,13 +373,10 @@ function ProductRow({product, term, onNavigate}) {
     >
       <span className={styles.productMedia}>
         {image ? (
-          <Image
-            /* altText cleared: Hydrogen's Image swaps an empty alt for it,
-               and the title beside it already names the product. */
-            data={{...image, altText: null}}
-            aspectRatio="1/1"
+          <ProductPhoto
+            image={image}
+            style={{width: '100%', height: '100%'}}
             sizes="72px"
-            width={72}
             /* Eager: six 72px thumbnails, all on screen the moment results
                arrive. Lazy loading made each one pop in a beat after its row. */
             loading="eager"

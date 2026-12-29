@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {
   WithPhotoViewer,
   usePhotoViewer,
-} from '~/components/cms/blog/PhotoViewer';
+} from '~/components/photo-viewer/PhotoViewer';
 import {
   strapiLargest,
   strapiMedia,

@@ -8,7 +8,7 @@
  * article column, 8px radius, 32px below, an optional one-line caption under it.
  *
  * Image and Image Gallery photos are buttons that open the post's photo viewer
- * (blog/PhotoViewer.jsx); they share one hover and one focus treatment, at the
+ * (photo-viewer/PhotoViewer.jsx); they share one hover and one focus treatment, at the
  * foot of the gallery section.
  */
 

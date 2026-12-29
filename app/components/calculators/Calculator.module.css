@@ -99,7 +99,7 @@
   color: var(--color-text-muted);
 }
 
-.field .select option {
+.field .select option:not(:checked) {
   color: var(--color-text);
 }
 

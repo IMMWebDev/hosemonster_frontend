@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {
   WithPhotoViewer,
   usePhotoViewer,
-} from '~/components/cms/blog/PhotoViewer';
+} from '~/components/photo-viewer/PhotoViewer';
 import {strapiMedia, strapiSrcSet, warnMissingAlt} from '~/lib/strapi-media';
 import {useTrackId, useTrackingRoot} from '~/lib/tracking';
 import styles from './BlogModules.module.css';

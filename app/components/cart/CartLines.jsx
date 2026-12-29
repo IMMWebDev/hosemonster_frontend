@@ -1,6 +1,7 @@
 import {useEffect, useId, useRef, useState} from 'react';
 import {Link, useFetcher, useFetchers} from 'react-router';
-import {CartForm, Image, Money} from '@shopify/hydrogen';
+import {CartForm, Money} from '@shopify/hydrogen';
+import ProductPhoto from '~/components/ProductPhoto';
 import QuantityStepper from '~/components/QuantityStepper';
 import UiIcon from '~/components/icons/UiIcon';
 import {cartActivity} from '~/lib/cart-activity';
@@ -13,7 +14,6 @@ import {
   visibleAttributes,
   visibleOptions,
 } from '~/lib/cart';
-import {sharpImageProps} from '~/lib/image';
 import {CONTACT_PATH} from '~/lib/search';
 import {useTrackId} from '~/lib/tracking';
 import {useVariantUrl} from '~/lib/variants';
@@ -298,16 +298,13 @@ function CartLineItem({
     >
       <div className={styles.media}>
         {image ? (
-          <Image
-            data={image}
-            /* A style, not the aspectRatio prop — the prop makes the CDN
-               crop, and a product shot must keep its edges. */
+          <ProductPhoto
+            image={image}
             style={{aspectRatio: '1 / 1'}}
             sizes="96px"
             alt={image.altText || title}
             className={styles.image}
             loading="lazy"
-            {...sharpImageProps(image)}
           />
         ) : null}
       </div>

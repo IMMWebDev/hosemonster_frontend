@@ -8,7 +8,7 @@ import {
 } from '@shopify/hydrogen';
 import {ProductPage} from '~/components/product/ProductPage';
 import {PRODUCT_CARD_FRAGMENT} from '~/lib/module-products';
-import {plainText} from '~/lib/product-description';
+import {cleanDescription, plainText} from '~/lib/product-description';
 import {loadProductUrls, productPath} from '~/lib/product-urls';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {JsonLd} from '~/components/JsonLd';
@@ -68,7 +68,7 @@ export const meta = ({data}) => {
  * @param {number} [max]
  */
 function descriptionText(html, max) {
-  return plainText(String(html ?? '').replace(/<[^>]+>/g, ' '), max);
+  return plainText(cleanDescription(html).replace(/<[^>]+>/g, ' '), max);
 }
 
 /**

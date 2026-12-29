@@ -12,6 +12,8 @@ const PATHS = {
   plus: 'M8 3.5v9M3.5 8h9',
   chevron: 'M4 6l4 4 4-4',
   check: 'M3 8.5l3.2 3L13 4.5',
+  none: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM4.2 4.2l7.6 7.6',
+  expand: 'M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9',
   alert: 'M8 2.5l6 11H2l6-11zM8 6.5v3M8 11.5v.5',
   lock: 'M4 7.5h8v6H4zM5.5 7.5v-2a2.5 2.5 0 0 1 5 0v2',
   arrow: 'M3 8h10M9 4l4 4-4 4',

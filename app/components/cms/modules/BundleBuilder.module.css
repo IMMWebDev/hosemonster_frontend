@@ -11,7 +11,13 @@
  */
 
 .section {
-  padding-block: var(--container-block);
+  /* The brand's flame, as a mask. Inlined: one from another host (Shopify's
+   * CDN, live) needs that host's permission, or it's a plain square. */
+  --flame: url('~/assets/favicon.svg?inline');
+
+  position: relative;
+  isolation: isolate;
+  padding-block: var(--space-12) var(--container-block);
 
   /* The step's top is scrolled into view on each step change; clear the
    * sticky header when it is. Same value as Product Feed. */
@@ -25,11 +31,31 @@
   padding-inline: var(--container-gutter);
 }
 
+/*
+ * A sheet of blueprint paper: squares in two weights, faint navy on white, that
+ * fade out once the step gets going. The steps and the step itself are drawn on
+ * the one sheet, which ties them together without a band of colour that would
+ * compete with the hero above.
+ */
+.section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--main-gutter));
+  background:
+    linear-gradient(rgb(29 58 84 / 8%) 1px, transparent 1px) 0 -1px / 120px 120px,
+    linear-gradient(90deg, rgb(29 58 84 / 8%) 1px, transparent 1px) -1px 0 / 120px 120px,
+    linear-gradient(rgb(29 58 84 / 3.5%) 1px, transparent 1px) 0 -1px / 24px 24px,
+    linear-gradient(90deg, rgb(29 58 84 / 3.5%) 1px, transparent 1px) -1px 0 / 24px 24px;
+  mask: linear-gradient(#000 100px, transparent 620px);
+  pointer-events: none;
+}
+
 /* ---- intro ---- */
 
 .intro {
   max-width: var(--measure);
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-10);
 }
 
 .eyebrow {
@@ -66,8 +92,13 @@
 
 /* ---- progress: one row, a numbered marker over each label ---- */
 
+/* Scrolled to on each step change: clear of the sticky header (~81px), and a
+ * Jump Bar if there is one, with a little air. */
 .progress {
+  --marker: 44px;
+
   margin-bottom: var(--space-10);
+  scroll-margin-top: calc(81px + var(--jump-bar-h, 0px) + var(--space-8));
 }
 
 .progressList {
@@ -84,29 +115,39 @@
   margin: 0;
 }
 
-/* The line joining this marker to the previous one: navy once the step can be
- * reached, so the filled stretch shows how far the visitor has got. It runs
- * centre to centre under both markers, which cover its ends. */
-.progressList li + li::before {
+/*
+ * The hose joining this marker to the previous one. It runs centre to centre
+ * under both markers, which cover its ends. Two layers: the empty hose, and
+ * what's flowing through it, which runs from the finished step to this one.
+ */
+.progressList li + li::before,
+.progressList li + li::after {
   content: '';
   position: absolute;
-  top: 16px;
+  top: calc(var(--marker) / 2);
   right: 50%;
   left: -50%;
-  height: 2px;
-  background: var(--color-border);
-  transform: translateY(-50%);
+  height: 6px;
+  background: color-mix(in srgb, var(--brand-navy) 15%, var(--color-surface));
+  translate: 0 -50%;
 }
 
-.progressList li[data-reached] + li[data-reached]::before {
-  background: var(--brand-navy);
-}
-
-/* The line leaving a completed step turns green with its marker, so the
- * finished stretch reads as one run. Lines leaving the current step stay
- * navy. */
-.progressList li:has(> [data-state='done']) + li[data-reached]::before {
+.progressList li + li::after {
   background: var(--color-success);
+  scale: 0 1;
+  transform-origin: left center;
+  transition: scale 500ms var(--ease-default);
+}
+
+/* Reached, though the step before it was reopened and isn't finished. */
+.progressList li[data-reached] + li[data-reached]::before {
+  background: color-mix(in srgb, var(--brand-navy) 40%, var(--color-surface));
+}
+
+/* The hose leaving a completed step fills green with its marker, so the
+ * finished stretch reads as one run. */
+.progressList li:has(> [data-state='done']) + li[data-reached]::after {
+  scale: 1 1;
 }
 
 .progressStep {
@@ -115,7 +156,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
   padding: 0 var(--space-2);
   border: 0;
@@ -138,22 +179,32 @@
 }
 
 .progressStep:focus-visible .progressNumber {
-  outline: var(--border-width-thick) solid var(--color-action);
-  outline-offset: 2px;
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 4px;
 }
 
-/* The numbered box: the pager's geometry and its "current fills navy". */
+/* A coupling on the hose. Opaque, so the hose doesn't show through it. */
 .progressNumber {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: var(--border-width-thick) solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
+  width: var(--marker);
+  height: var(--marker);
+  border: var(--border-width-thick) solid
+    color-mix(in srgb, var(--brand-navy) 28%, var(--color-surface));
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
+  font-size: 0.9375rem;
+  color: var(--color-text-muted);
+  transition:
+    background-color var(--duration-control) var(--ease-default),
+    border-color var(--duration-control) var(--ease-default),
+    box-shadow var(--duration-control) var(--ease-default);
+}
+
+.progressNumber > svg {
+  width: 40%;
+  height: 40%;
 }
 
 /* Long CMS titles wrap to two lines at most rather than widening the row. */
@@ -166,49 +217,46 @@
 
 .progressStep:not(:disabled):hover .progressLabel {
   color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
+/* Where you are: ringed in the brand orange, with a soft glow. */
 .progressStep[data-state='current'] {
   color: var(--color-text);
 }
 
+.progressStep[data-state='current']:hover .progressLabel {
+  text-decoration: none;
+}
+
 .progressStep[data-state='current'] .progressNumber {
-  border-color: var(--brand-navy);
-  background: var(--brand-navy);
-  color: var(--color-text-inverse);
+  border-color: var(--color-action);
+  color: var(--color-text);
+  box-shadow: 0 0 0 4px rgb(235 63 33 / 18%);
 }
 
 .progressStep[data-state='done'] {
   color: var(--color-text);
 }
 
-/* Completed: a solid green box with a white check, at the client's request —
- * the navy outline alone was too close to the untouched steps to read as
- * done. */
+/* Completed: solid green with a white check, at the client's request — an
+ * outline alone was too close to the untouched steps to read as done. */
 .progressStep[data-state='done'] .progressNumber {
   border-color: var(--color-success);
   background: var(--color-success);
   color: var(--color-text-inverse);
 }
 
-/* Narrow screens only (the stepper doesn't fit): how far through the steps. */
-.meter {
-  display: none;
-}
-
 /* ---- layout ---- */
 
+/* The step's heading in a row of its own, over the left column; then the step
+ * and the summary, starting level with each other. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  gap: var(--space-10);
+  column-gap: var(--space-10);
   align-items: start;
-}
-
-/* The review step shows the full summary as its content; no sidebar. */
-.layoutReview {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 880px;
 }
 
 .main {
@@ -223,6 +271,7 @@
 }
 
 .stepHead {
+  grid-column: 1 / -1;
   margin-bottom: var(--space-6);
 }
 
@@ -238,8 +287,8 @@
 }
 
 .stepTitle {
-  /* Scrolled to on each step change: clear the sticky header (~81px) and
-   * leave the "Step 2 of 7" line above it visible. */
+  /* Start Over can bring it back into view: clear the sticky header (~81px)
+   * and leave the "Step 2 of 7" line above it visible. */
   scroll-margin-top: 140px;
   /* H2 type on an <h3>: every property restated, or typography.css's bare-h3
    * eyebrow (tracking, orange) shows through. */
@@ -375,6 +424,11 @@
   border-radius: var(--radius-sm);
 }
 
+/* What slides; the gap above the text is the child's, so it slides too. */
+.infoPanel {
+  overflow: hidden;
+}
+
 .infoText {
   margin: var(--space-2) 0 0;
   padding: var(--space-4) var(--space-5);
@@ -412,13 +466,12 @@
 }
 
 .card {
+  /* The photo across the top, the copy under it, as the site's product cards.
+   * Side by side on a phone (below). */
   position: relative;
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-  padding: var(--space-4);
-  padding-right: calc(var(--space-4) + 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* the photo and the grey, to the rounded corners */
   border: var(--border-width-thick) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -443,7 +496,6 @@
 
 .card[data-disabled] {
   cursor: not-allowed;
-  background: var(--color-surface-alt);
   border-color: var(--color-border);
 }
 
@@ -453,36 +505,84 @@
   opacity: 0.55;
 }
 
+/* White, for photos cut out on white. The copy under it is on the light grey,
+ * so the two read as separate parts of the card. */
 .cardMedia {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  overflow: hidden;
+  flex: 0 0 auto;
+  height: 180px;
+  /* Slight: most of these photos have white around the product already. */
+  padding: var(--space-2);
 }
 
 .cardImage {
   display: block;
-  width: 100%;
-  height: 100%;
   object-fit: contain;
 }
 
-.cardMediaEmpty {
+/* The choice's own photo (Strapi): a scene, so it fills the space. */
+.cardMedia[data-kind='photo'] {
+  padding: 0;
+}
+
+.cardPhoto {
+  display: block;
   width: 100%;
   height: 100%;
-  background: var(--color-surface-alt);
+  border-radius: 0; /* reset.css rounds images; the card does its own corners */
+  object-fit: cover;
+}
+
+/* A choice that adds nothing: what it goes without, under a "none" sign. */
+.cardMedia[data-kind='none'] .cardImage {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+.cardNone {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+/* No photo yet: the brand's flame, as an empty frame's mark. */
+.cardFlame {
+  width: 72px;
+  height: 72px;
+  background-color: var(--color-text-faint);
+  mask: var(--flame) center / contain no-repeat;
 }
 
 .cardBody {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  padding: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface-alt);
+}
+
+/* "Recommended", "Most Common": solid navy, to steer the choice. Not orange,
+ * which marks the card that's picked. */
+.cardBody .badge {
+  border-color: var(--brand-navy);
+  background: var(--brand-navy);
+  color: var(--color-text-inverse);
+}
+
+/* "Coming Soon", on a card that can't be picked: stays quiet, white on the
+ * grey. */
+.card[data-disabled] .badge {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .cardTitleRow {
@@ -521,6 +621,16 @@
 
 .muted {
   font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}
+
+/* How the total adds up, on its own line under it. */
+.cardBreakdown {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
   color: var(--color-text-muted);
 }
 
@@ -840,10 +950,6 @@ a.link:hover {
   background: var(--color-surface);
 }
 
-.summaryFull {
-  padding: var(--space-8);
-}
-
 .summaryHead {
   display: flex;
   flex-direction: column;
@@ -896,15 +1002,6 @@ a.link:hover {
   text-transform: uppercase;
   color: var(--color-text);
   margin: 0;
-}
-
-.summaryMetaLead {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--text-ui);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-body-sm);
-  color: var(--color-text);
 }
 
 .summaryMeta {
@@ -1071,6 +1168,72 @@ a.link:hover {
   color: var(--color-text-muted);
 }
 
+/* ---- review step ---- */
+
+/* The bundle as a cart: one panel, a rule between steps, each product with its
+ * photo. The Summary beside it holds the total. */
+.review {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--space-6);
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.reviewGroup {
+  padding-block: var(--space-5) var(--space-3);
+}
+
+.reviewGroup + .reviewGroup {
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* The same air around it as a product row's. */
+.reviewPump {
+  padding-block: var(--space-2);
+}
+
+.reviewItem {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  grid-template-areas: 'photo body price';
+  gap: var(--space-1) var(--space-5);
+  align-items: center;
+  margin: 0;
+  padding: var(--space-2) 0;
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+}
+
+/* The cart's thumbnail. */
+.reviewPhoto {
+  grid-area: photo;
+  width: 96px;
+  height: 96px;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.reviewItem .itemBody {
+  grid-area: body;
+}
+
+.reviewItem .itemPrice {
+  grid-area: price;
+}
+
+.reviewQty {
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
 .empty {
   margin: 0;
   font-family: var(--font-body);
@@ -1151,34 +1314,67 @@ a.link:hover {
 @media (max-width: 1099px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
+    row-gap: var(--space-8);
+  }
+
+  .stepHead {
+    margin-bottom: calc(-1 * var(--space-2)); /* with the row gap, still 24px */
   }
 
   .side {
     position: static;
   }
 
-  /* The single-row stepper needs the desktop width; below it a progress bar
-   * sits over "Step 2 of 7", and the summary's Edit links jump back. */
-  .progress {
+  /* On the review: the list, its total, then Back — which otherwise sits
+   * between the two, inside the step. The pinned bar has the Add button, so the
+   * total doesn't repeat it. */
+  .layout[data-review] .main {
+    display: contents;
+  }
+
+  .layout[data-review] .nav {
+    order: 1;
+    margin-top: 0;
+  }
+
+  .layout[data-review] .side .addButton,
+  .layout[data-review] .side form:not(:has(.notice)) {
     display: none;
   }
 
-  .meter {
-    display: block;
-    height: 4px;
-    margin-bottom: var(--space-5);
-    border-radius: var(--radius-pill);
-    background: var(--color-border);
-    overflow: hidden;
+  /* The names don't fit across, so the markers go on alone: the current
+   * step's name is the heading just below, and Edit links jump back. */
+  .section {
+    padding-top: var(--space-8);
   }
 
-  .meter span {
-    display: block;
-    width: calc(var(--progress) * 100%);
-    height: 100%;
-    border-radius: inherit;
-    background: var(--brand-navy);
+  .progress {
+    --marker: 36px;
+
+    margin-bottom: var(--space-8);
+    scroll-margin-top: calc(81px + var(--jump-bar-h, 0px) + var(--space-6));
+  }
+
+  .intro {
+    margin-bottom: var(--space-8);
+  }
+
+  .progressStep {
+    padding: 4px 0; /* a 44px target */
+  }
+
+  .progressList li + li::before,
+  .progressList li + li::after {
+    top: 50%;
+  }
+
+  .progressLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Keep focused controls and scrolled-to headings clear of the sticky bar. */
@@ -1223,8 +1419,96 @@ a.link:hover {
 
 /* mobile — the hint goes above two equal buttons; Next drops the step name. */
 @media (max-width: 699px) {
-  .summaryFull {
-    padding: var(--space-5);
+  .section {
+    padding-top: var(--space-6);
+  }
+
+  .progress {
+    --marker: 30px;
+
+    margin-bottom: var(--space-6);
+    scroll-margin-top: calc(81px + var(--jump-bar-h, 0px) + var(--space-4));
+  }
+
+  .progressStep {
+    padding: 7px 0;
+  }
+
+  .progressNumber {
+    font-size: 0.8125rem;
+  }
+
+  .progressList li + li::before,
+  .progressList li + li::after {
+    height: 4px;
+  }
+
+  /* One card to a row, the photo beside the copy: stacked, three choices would
+   * be three screens. */
+  .choiceGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  /* As tall as the copy beside it. The photo is taken out of the flow so it
+   * fills that height rather than setting it. */
+  .cardMedia {
+    height: auto;
+    min-height: 120px;
+  }
+
+  .cardMedia :is(.cardPhoto, .cardImage) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .cardMedia .cardImage {
+    padding: var(--space-2);
+  }
+
+  .cardNone > svg,
+  .cardFlame {
+    width: 44px;
+    height: 44px;
+  }
+
+  .cardBody {
+    justify-content: center;
+    padding-right: calc(var(--space-4) + 24px); /* the tick */
+    border-top: 0;
+    border-left: var(--border-width) solid var(--color-border);
+  }
+
+  .review {
+    padding-inline: var(--space-4);
+  }
+
+  /* The price goes under the name, so a long one isn't squeezed between it and
+   * the photo. */
+  .reviewItem {
+    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-areas:
+      'photo body'
+      'photo price';
+    gap: var(--space-2) var(--space-4);
+    align-items: start;
+    padding-block: var(--space-3);
+  }
+
+  .reviewPhoto {
+    width: 80px;
+    height: 80px;
+  }
+
+  .reviewItem .itemPrice {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: var(--space-2);
   }
 
   .nav {
@@ -1255,6 +1539,8 @@ a.link:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .progressNumber,
+  .progressList li + li::after,
   .card,
   .chip {
     transition: none;

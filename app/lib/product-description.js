@@ -27,6 +27,27 @@ function text(html) {
     .trim();
 }
 
+/** An innermost <div> holding only text and inline tags: a line of copy. */
+const TEXT_DIV =
+  /<div\b[^>]*>((?:(?!<\/?(?:div|p|h[1-6]|ul|ol|li|table|blockquote|figure|iframe)\b)[\s\S])*?)<\/div>/gi;
+
+/**
+ * A description without what pasting from another app brings along: a <style>
+ * block, which would restyle the whole site ("a {color: …}"), and <div>s
+ * wrapped around it all, which splitting on the <h3>s would cut in two — the
+ * browser repairs the halves, no longer matches the server's markup, and React
+ * redraws the page. A <div> that's really a paragraph becomes one.
+ *
+ * @param {string | null | undefined} html
+ */
+export function cleanDescription(html) {
+  return String(html ?? '')
+    .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(TEXT_DIV, (_, line) => (line.trim() ? `<p>${line}</p>` : ''))
+    .replace(/<\/?div\b[^>]*>/gi, '')
+    .trim();
+}
+
 /**
  * @typedef {{title: string, html: string, kind: 'overview' | 'specifications' | 'downloads'}} Section
  */
@@ -47,9 +68,9 @@ export function splitDescription(html) {
   const empty = {intro: '', sections: [], overview: [], specifications: [], downloads: []};
   if (!html) return empty;
 
-  // The leading <h2> repeats the product name, which the page's <h1> already
-  // says; a second copy just above the intro reads as a stutter.
-  const body = String(html).trim().replace(/^\s*<h2[^>]*>[\s\S]*?<\/h2>/i, '');
+  // The leading <h2> (or <h1>) repeats the product name, which the page's <h1>
+  // already says; a second copy just above the intro reads as a stutter.
+  const body = cleanDescription(html).replace(/^<h([12])\b[^>]*>[\s\S]*?<\/h\1>/i, '');
 
   // [intro, title1, html1, title2, html2, …]
   const parts = body.split(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
