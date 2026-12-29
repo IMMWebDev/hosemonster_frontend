@@ -348,6 +348,10 @@ four. Outlined buttons fill with their own border colour; the tertiary borrows
 the navy it already uses for its label, since filling with its own pale border
 would read as disabled.
 
+One exception: the outlined button on a **product card** fills orange, because
+the card's own border turns orange on hover (`ProductListing.module.css` and
+`ProductCards.module.css`).
+
 Strapi-driven content emits `.cms-button`, styled identically in `app.css` —
 keep the two in step or a CMS button and a hand-written one will not line up.
 In hand-written code, prefer `.btn`.
