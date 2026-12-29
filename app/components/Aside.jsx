@@ -1,7 +1,8 @@
 import {createContext, useCallback, useContext, useMemo, useState} from 'react';
 
 /**
- * Which panel is open — the cart drawer, the mobile menu, the search sheet —
+ * Which panel is open — the cart drawer, the mobile menu, the kit builder's
+ * bundle, the search sheet —
  * and the `open`/`close` every toggle and Add to cart button calls. The
  * panels themselves are components/Drawer.jsx and search/QuickSearch.jsx;
  * only one is open at a time because they all read this one value.
@@ -48,7 +49,7 @@ export function useAside() {
   return aside;
 }
 
-/** @typedef {'search' | 'cart' | 'mobile' | 'closed'} AsideType */
+/** @typedef {'search' | 'cart' | 'mobile' | 'bundle' | 'closed'} AsideType */
 /**
  * @typedef {{
  *   type: AsideType;

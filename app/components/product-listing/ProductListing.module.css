@@ -586,17 +586,61 @@ a.pagerStep:hover {
   cursor: default;
 }
 
-/* mobile — the numbers wrap onto their own line under Prev/Next. */
-@media (max-width: 499px) {
+/* The dots in the phone row, below. Two classes, to beat `.pagerPages li`. */
+.pagerPages .pagerGap {
+  display: none;
+}
+
+/* mobile — one line: arrows for Prev and Next, and at most five places between
+ * them. 44px targets, giving way a little on the narrowest screens. */
+@media (max-width: 699px) {
   .pager {
-    gap: var(--space-1);
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .pagerPages {
+    flex: 0 1 auto;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .pagerPages li {
+    flex: 0 1 auto;
+    width: 44px;
+    min-width: 0;
+  }
+
+  .pagerPages .pagerExtra {
+    display: none;
+  }
+
+  .pagerPages .pagerGap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: var(--weight-bold);
+    color: var(--color-text-muted);
   }
 
   .pagerPage,
   .pagerStep {
-    min-width: 38px;
-    height: 38px;
-    padding-inline: var(--space-2);
+    flex: 0 1 auto;
+    width: 44px;
+    min-width: 0;
+    height: 44px;
+    padding-inline: 0;
+  }
+
+  .pagerStepLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

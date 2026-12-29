@@ -271,5 +271,28 @@
  * -----------------------------------------------------------------------------
  * RESPONSIVE
  * -----------------------------------------------------------------------------
- * None needed: the columns wrap on their own and the padding is a clamp.
+ * The columns wrap on their own and the padding is a clamp. Phones: a band
+ * across the whole screen, with its copy on the page's own left edge.
  */
+@media (max-width: 699px) {
+  .container {
+    padding-inline: 0;
+  }
+
+  .card {
+    border-radius: 0;
+  }
+
+  /* The photo file has rounded corners of its own, which the card's used to
+   * cover: crop past them. */
+  .backgroundImage {
+    inset: -12px;
+    width: calc(100% + 24px);
+    height: calc(100% + 24px);
+    max-width: none;
+  }
+
+  .inner {
+    padding-inline: var(--container-gutter);
+  }
+}

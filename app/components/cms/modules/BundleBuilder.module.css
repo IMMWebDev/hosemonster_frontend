@@ -1297,6 +1297,35 @@ a.link:hover {
   max-width: none;
 }
 
+/* ---- the bundle, full screen (narrow screens) ---- */
+
+/* The Drawer's own padding, but never wider than a readable list. */
+.sheetBody.sheetBody,
+.sheetFoot.sheetFoot {
+  padding-inline: max(var(--container-gutter), calc((100% - 720px) / 2));
+}
+
+/* The sheet is the panel. */
+.sheetBody .review {
+  padding: 0;
+  border: 0;
+}
+
+.sheetBody .reviewGroup:first-child {
+  padding-top: 0;
+}
+
+.sheetFoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sheetFoot .subtotal {
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* ---- mobile total bar ---- */
 
 .mobileBar {
@@ -1321,22 +1350,17 @@ a.link:hover {
     margin-bottom: calc(-1 * var(--space-2)); /* with the row gap, still 24px */
   }
 
+  /* The bar opens the bundle instead (BundleSheet). The review keeps its
+   * total: it has what's left to choose, and Start Over. */
   .side {
     position: static;
   }
 
-  /* On the review: the list, its total, then Back — which otherwise sits
-   * between the two, inside the step. The pinned bar has the Add button, so the
-   * total doesn't repeat it. */
-  .layout[data-review] .main {
-    display: contents;
+  .layout:not([data-review]) .side {
+    display: none;
   }
 
-  .layout[data-review] .nav {
-    order: 1;
-    margin-top: 0;
-  }
-
+  /* The pinned bar has the Add button, so the total doesn't repeat it. */
   .layout[data-review] .side .addButton,
   .layout[data-review] .side form:not(:has(.notice)) {
     display: none;
@@ -1379,7 +1403,7 @@ a.link:hover {
 
   /* Keep focused controls and scrolled-to headings clear of the sticky bar. */
   :global(html):has(.mobileBar) {
-    scroll-padding-bottom: 96px;
+    scroll-padding-bottom: 116px;
   }
 
   .mobileBar {
@@ -1398,26 +1422,79 @@ a.link:hover {
     box-shadow: 0 -8px 24px rgb(11 23 33 / 8%);
   }
 
-  /* The total is Price; the count above it is Detail. */
-  .mobileTotal {
-    display: flex;
-    flex-direction: column;
-    font-family: var(--font-body);
-    font-size: var(--text-price);
-    font-weight: var(--weight-bold);
-    line-height: 1.2;
-    color: var(--color-text);
+  /* The same width for Next and Review, so the button doesn't jump when one
+   * takes over from the other. */
+  .mobileBar > :global(.btn) {
+    flex: none;
   }
 
-  .mobileTotalLabel {
+  .mobileBar > :global(.btn--primary) {
+    min-width: 132px;
+  }
+
+  /* The bar has Back and Next, and says why Next is off. */
+  .nav {
+    display: none;
+  }
+
+  /* Opens the bundle: a kit case with how many products are in it. */
+  .barBundle {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: var(--border-width-thick) solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .barBundle:focus-visible {
+    outline: var(--border-width-thick) solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .barCount {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--brand-navy);
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    color: var(--color-text-inverse);
+  }
+
+  /* A word where there's room, an arrow on a phone. */
+  .barBack :global(svg) {
+    display: none;
+  }
+
+  /* What to do next. Detail. */
+  .barLabel {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-body);
     font-size: var(--text-detail);
     font-weight: var(--weight-regular);
-    line-height: var(--leading-body);
+    line-height: 1.35;
     color: var(--color-text-muted);
   }
 }
 
-/* mobile — the hint goes above two equal buttons; Next drops the step name. */
+/* mobile — one card to a row, the price under each product's name. */
 @media (max-width: 699px) {
   .section {
     padding-top: var(--space-6);
@@ -1483,6 +1560,51 @@ a.link:hover {
     border-left: var(--border-width) solid var(--color-border);
   }
 
+  /* What to do next gets a line of its own, so it isn't squeezed between the
+   * buttons; the main one takes the rest of the row. */
+  .mobileBar {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding-block: 10px var(--space-3);
+  }
+
+  .barLabel {
+    flex: 0 0 100%;
+    order: -1;
+  }
+
+  .barBundle {
+    width: 56px;
+    height: 56px;
+  }
+
+  .mobileBar > :global(.btn--primary),
+  .mobileBar > form {
+    flex: 1;
+  }
+
+  .mobileBar > form :global(.btn) {
+    width: 100%;
+  }
+
+  .mobileBar > .barBack {
+    width: 56px;
+    padding: 0;
+  }
+
+  .barBack :global(svg) {
+    display: block;
+  }
+
+  .barBackLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .review {
     padding-inline: var(--space-4);
   }
@@ -1509,32 +1631,6 @@ a.link:hover {
     align-items: baseline;
     justify-content: flex-start;
     gap: var(--space-2);
-  }
-
-  .nav {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'hint hint'
-      'back next';
-  }
-
-  .nav[data-first] {
-    grid-template-areas:
-      'hint hint'
-      'next next';
-  }
-
-  .navHint {
-    justify-self: start;
-    text-align: left;
-  }
-
-  .nav :global(.btn) {
-    width: 100%;
-  }
-
-  .nextTitle {
-    display: none;
   }
 }
 

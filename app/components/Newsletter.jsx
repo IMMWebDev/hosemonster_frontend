@@ -56,8 +56,8 @@ export default function Newsletter({newsletter, baseUrl, siteEnv}) {
         aria-labelledby={headingId}
       >
         <div className={styles.container}>
-          {/* An inset rounded card inside the content column, per the comp —
-              it used to be a full-bleed band. */}
+          {/* An inset rounded card inside the content column, per the comp; a
+              full-width band on phones. */}
           <div className={styles.card}>
             {backgroundUrl ? (
               <img

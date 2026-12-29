@@ -4,6 +4,7 @@ import {useSearchParams} from 'react-router';
 import {CartForm, Money} from '@shopify/hydrogen';
 import CmsLink from '~/components/cms/CmsLink';
 import {useAside} from '~/components/Aside';
+import Drawer from '~/components/Drawer';
 import UiIcon from '~/components/icons/UiIcon';
 import ProductPhoto from '~/components/ProductPhoto';
 import {
@@ -29,6 +30,9 @@ import {strapiSized} from '~/lib/strapi-media';
 import {useDetailsAnimation} from '~/lib/use-details-animation';
 import styles from './BundleBuilder.module.css';
 
+/** The full-screen bundle, for the pinned bar's aria-controls. */
+const BUNDLE_SHEET_ID = 'kit-bundle';
+
 /**
  * Bundle Builder module — a step-by-step configurator (the Fire Pump Test
  * Bundle Builder first).
@@ -43,7 +47,8 @@ import styles from './BundleBuilder.module.css';
  * Dell, Trek):
  *  - One step at a time under a single-row stepper (a progress bar above the
  *    step title on narrower screens).
- *  - "Your bundle" beside the step (below it on narrow screens): what's been
+ *  - "Your bundle" beside the step (full screen on narrow ones, opened from
+ *    the kit case on the pinned bar): what's been
  *    picked, grouped by step with an Edit link each, the running total, what's
  *    left to choose, and Start over — reset lives with the thing it clears.
  *  - The step's Next button says where it goes, and when it can't be pressed
@@ -151,9 +156,10 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
     Object.keys(state.overrides ?? {}).length > 0;
 
   // Back to a blank builder: every answer cleared and ?bundle= taken off the
-  // URL, so a reload or a shared link doesn't bring the old bundle back.
+  // URL, so a reload or a shared link doesn't bring the old bundle back. False
+  // if they thought better of it.
   const restart = () => {
-    if (!window.confirm('Clear all your choices and start over?')) return;
+    if (!window.confirm('Clear all your choices and start over?')) return false;
     interacted.current = false;
     dispatch({type: 'reset'});
     const url = new URL(window.location.href);
@@ -162,6 +168,7 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
     setFurthest(0);
     if (step === 0) headingRef.current?.focus();
     else setStep(0);
+    return true;
   };
 
   const isReview = step === stepCount;
@@ -171,6 +178,13 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
     model.steps[s].questions.every((q) => questionAnswered(q, state, model, products));
   const titles = [...model.steps.map((s) => s.title), REVIEW_LABEL];
   const blocker = isReview ? null : stepBlocker(current, state, model, products);
+  const canLeave = !isReview && !blocker && stepComplete(step);
+  // The pinned bar goes a step at a time, so nobody misses the add-ons at the
+  // end, and to the review from the last step — or from any step once they've
+  // been there, so changing one answer doesn't mean stepping through the rest.
+  const reviewNext =
+    step === stepCount - 1 || (furthest === stepCount && bundle.complete);
+  const itemCount = `${bundle.items.length} ${bundle.items.length === 1 ? 'item' : 'items'}`;
   const override = (entryKey, variantId) => act({type: 'override', entryKey, variantId});
 
   return (
@@ -261,7 +275,14 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
               </div>
             )}
 
-            <div className={styles.nav} data-first={step === 0 ? '' : undefined}>
+            {/* Why Next can't be pressed yet, rather than a dead button. The live
+                region stays mounted so the change is announced; the visible
+                line only takes up room when there's something to say. */}
+            <span className="sr-only" aria-live="polite">
+              {blocker ? `${blocker} to continue` : null}
+            </span>
+            {/* Wide screens; the pinned bar has these on narrow ones. */}
+            <div className={styles.nav}>
               {step > 0 ? (
                 <button
                   type="button"
@@ -272,32 +293,20 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
                   Back
                 </button>
               ) : null}
-              {/* Why Next can't be pressed yet, rather than a dead button. The
-                  live region stays mounted so the change is announced; the
-                  visible line only takes up room when there's something to say. */}
-              <span className="sr-only" aria-live="polite">
-                {blocker}
-              </span>
               {blocker ? (
                 <p className={styles.navHint} aria-hidden="true">
-                  {blocker}
+                  {blocker} to continue
                 </p>
               ) : null}
               {!isReview ? (
                 <button
                   type="button"
                   className={`btn btn--primary ${styles.navNext}`}
-                  disabled={Boolean(blocker) || !stepComplete(step)}
+                  disabled={!canLeave}
                   onClick={() => goTo(step + 1)}
                   data-track-id={trackId('next-step')}
                 >
-                  {step === stepCount - 1 ? (
-                    'Review Bundle'
-                  ) : (
-                    <>
-                      Next<span className={styles.nextTitle}>: {titles[step + 1]}</span>
-                    </>
-                  )}
+                  {step === stepCount - 1 ? 'Review Bundle' : `Next: ${titles[step + 1]}`}
                 </button>
               ) : null}
             </div>
@@ -318,20 +327,52 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
           </div>
         </div>
 
-        {/* Narrow screens: the summary sits below the step, so the running
-            total and what comes next — the review, then the cart — stay in
-            reach on a bar pinned to the bottom of the view. */}
+        {/* Narrow screens: a bar pinned to the bottom of the view has a kit
+            case, which opens the bundle and its total, then Back and the way
+            on — Next, then Review, then the cart. It stands in for the summary beside the step
+            and the Next button under it, so it says what that would: why it
+            can't be pressed yet. */}
         <div className={styles.mobileBar}>
-          <div className={styles.mobileTotal}>
-            <span className={styles.mobileTotalLabel}>
-              {bundle.complete
-                ? `${bundle.items.length} ${bundle.items.length === 1 ? 'item' : 'items'}`
-                : choicesLeft(bundle)}
-            </span>
-            <strong>
-              <Price amount={bundle.subtotal} currencyCode={bundle.currencyCode} />
-            </strong>
-          </div>
+          {isReview ? null : (
+            <button
+              type="button"
+              className={styles.barBundle}
+              onClick={() => open('bundle')}
+              aria-haspopup="dialog"
+              aria-controls={BUNDLE_SHEET_ID}
+              data-track-id={trackId('view-bundle')}
+            >
+              <UiIcon name="kit" size={24} />
+              {bundle.items.length ? (
+                <span className={styles.barCount} aria-hidden="true">
+                  {bundle.items.length}
+                </span>
+              ) : null}
+              <span className="sr-only">
+                View your bundle{bundle.items.length ? `, ${itemCount}` : ''}
+              </span>
+            </button>
+          )}
+          {/* The hint is announced from the step's own live region. */}
+          <p className={styles.barLabel} aria-hidden={blocker ? 'true' : undefined}>
+            {blocker ??
+              (!isReview
+                ? `Step ${step + 1} of ${stepCount}`
+                : bundle.complete
+                  ? itemCount
+                  : choicesLeft(bundle))}
+          </p>
+          {step > 0 ? (
+            <button
+              type="button"
+              className={`btn btn--tertiary ${styles.barBack}`}
+              onClick={() => goTo(step - 1)}
+              data-track-id={trackId('mobile-prev-step')}
+            >
+              <UiIcon name="back" size={20} />
+              <span className={styles.barBackLabel}>Back</span>
+            </button>
+          ) : null}
           {isReview ? (
             <AddBundle
               model={model}
@@ -344,14 +385,21 @@ export default function BundleBuilder({data, products = {}, baseUrl}) {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => goTo(stepCount)}
-              disabled={furthest < stepCount && !bundle.complete}
-              data-track-id={trackId('mobile-review')}
+              onClick={() => goTo(reviewNext ? stepCount : step + 1)}
+              disabled={!canLeave}
+              data-track-id={trackId(reviewNext ? 'mobile-review' : 'mobile-next-step')}
             >
-              Review
+              {reviewNext ? 'Review' : 'Next'}
             </button>
           )}
         </div>
+        <BundleSheet
+          model={model}
+          bundle={bundle}
+          gpm={state.gpm}
+          onEdit={goTo}
+          onRestart={started ? restart : null}
+        />
       </div>
     </section>
   );
@@ -441,14 +489,14 @@ function stepBlocker(step, state, model, products) {
     if (questionAnswered(q, state, model, products)) continue;
     // Over the table's top rating: the step shows the contact message instead.
     if (q.questionType === 'pumpRating') {
-      return state.gpm === OVER_MAX ? null : 'Choose your pump rating to continue';
+      return state.gpm === OVER_MAX ? null : 'Choose your pump rating';
     }
     const open = answerItems(model, state, products, model.questions.indexOf(q)).find(
       (i) => i.choosable,
     );
     return open
-      ? `Choose the ${open.pendingOption.toLowerCase()} to continue`
-      : `Choose ${q.title.toLowerCase()} to continue`;
+      ? `Choose the ${open.pendingOption.toLowerCase()}`
+      : `Choose ${q.title.toLowerCase()}`;
   }
   return null;
 }
@@ -1027,6 +1075,108 @@ function ReviewList({model, gpm, items, onOverride, onEdit}) {
 }
 
 /**
+ * "1,500 GPM pump · 6 test lines", or what to do to get one.
+ *
+ * @param {object | null} row
+ * @param {number | string | null} gpm
+ */
+function bundleMeta(row, gpm) {
+  if (row) {
+    return `${rowLabel(row)} pump · ${row.lines} test ${row.lines === 1 ? 'line' : 'lines'}`;
+  }
+  return gpm === OVER_MAX
+    ? 'Custom bundle — contact us'
+    : 'Choose your pump rating to see quantities';
+}
+
+/**
+ * The subtotal, what's left to choose, and anything that can't be bought
+ * online. Beside the steps a count is enough (the stepper shows where); the
+ * review spells each one out (`spellOut`).
+ *
+ * @param {{bundle: ReturnType<typeof computeBundle>, spellOut?: boolean}} props
+ */
+function Totals({bundle, spellOut = false}) {
+  const {items, subtotal, currencyCode, unavailable, missing, toChoose} = bundle;
+  const stillToChoose = [
+    ...missing.map((q) => q.title),
+    ...toChoose.map((i) => `${i.pendingOption} for ${i.displayTitle ?? i.product.title}`),
+  ];
+
+  return (
+    <>
+      <div className={styles.subtotal}>
+        <span>Subtotal</span>
+        <strong>
+          <Price amount={subtotal} currencyCode={currencyCode} />
+        </strong>
+      </div>
+
+      {stillToChoose.length ? (
+        <p className={styles.status}>
+          {spellOut ? `Still to choose: ${stillToChoose.join(', ')}.` : `${choicesLeft(bundle)}.`}
+          {items.some((i) => i.pendingOption)
+            ? ' “From” prices aren’t in the subtotal until they’re final.'
+            : ''}
+        </p>
+      ) : null}
+
+      {unavailable.length ? (
+        <p className={styles.notice}>
+          {unavailable.length === 1 ? '1 item' : `${unavailable.length} items`} can’t be
+          bought online yet and won’t be added to the cart
+          {spellOut ? `: ${unavailable.map((i) => i.product.title).join(', ')}` : ''}. Contact us
+          to order {unavailable.length === 1 ? 'it' : 'them'}.
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The whole bundle over the whole screen, on a phone or tablet: opened from
+ * the kit case on the pinned bar, closed with its ×, Escape or Back. The same
+ * list as the review, to read rather than change — Edit goes to the step.
+ *
+ * @param {{
+ *   model: object, bundle: ReturnType<typeof computeBundle>,
+ *   gpm: number | string | null, onEdit: (step: number) => void,
+ *   onRestart: (() => boolean) | null,
+ * }} props
+ */
+function BundleSheet({model, bundle, gpm, onEdit, onRestart}) {
+  const {close} = useAside();
+  return (
+    <Drawer type="bundle" id={BUNDLE_SHEET_ID} label="Your bundle" full>
+      <Drawer.Head title="Your bundle" meta={bundleMeta(bundle.row, gpm)} />
+      <Drawer.Body className={styles.sheetBody}>
+        <ReviewList
+          model={model}
+          gpm={gpm}
+          items={bundle.items}
+          onEdit={(step) => {
+            // close, not the drawer's own dismiss: that hands focus back to
+            // the bar, and it belongs on the step.
+            close();
+            onEdit(step);
+          }}
+        />
+      </Drawer.Body>
+      <Drawer.Foot className={styles.sheetFoot}>
+        <Totals bundle={bundle} />
+        {onRestart ? (
+          <StartOver
+            onClick={() => {
+              if (onRestart()) close();
+            }}
+          />
+        ) : null}
+      </Drawer.Foot>
+    </Drawer>
+  );
+}
+
+/**
  * The running bundle, beside every step: what's in it so far, the total and
  * Add to cart. On the review step (`review`) the list is the step itself, so
  * this is just the total — and it spells out anything still in the way.
@@ -1049,18 +1199,9 @@ function Summary({
   onRestart,
 }) {
   const trackId = useTrackId();
-  const {row, items, subtotal, currencyCode, unavailable, missing, toChoose, complete} =
-    bundle;
+  const {row, items, complete} = bundle;
   const groups = review ? [] : groupByStep(model, items);
-  const meta = row
-    ? `${rowLabel(row)} pump · ${row.lines} test ${row.lines === 1 ? 'line' : 'lines'}`
-    : state.gpm === OVER_MAX
-      ? 'Custom bundle — contact us'
-      : 'Choose your pump rating to see quantities';
-  const stillToChoose = [
-    ...missing.map((q) => q.title),
-    ...toChoose.map((i) => `${i.pendingOption} for ${i.displayTitle ?? i.product.title}`),
-  ];
+  const meta = bundleMeta(row, state.gpm);
 
   return (
     <div
@@ -1071,17 +1212,7 @@ function Summary({
       <div className={styles.summaryHead}>
         <div className={styles.summaryTitleRow}>
           <h4 className={styles.summaryTitle}>Your bundle</h4>
-          {onRestart ? (
-            <button
-              type="button"
-              className={styles.restart}
-              onClick={onRestart}
-              data-track-id={trackId('reset')}
-            >
-              <RestartIcon />
-              Start Over
-            </button>
-          ) : null}
+          {onRestart ? <StartOver onClick={onRestart} /> : null}
         </div>
         <p className={styles.summaryMeta}>{meta}</p>
       </div>
@@ -1107,32 +1238,7 @@ function Summary({
         <p className={styles.empty}>Your choices will appear here as you build.</p>
       )}
 
-      <div className={styles.subtotal}>
-        <span>Subtotal</span>
-        <strong>
-          <Price amount={subtotal} currencyCode={currencyCode} />
-        </strong>
-      </div>
-
-      {/* Beside the steps a count is enough (the stepper shows where); the
-          review spells out exactly what's left. */}
-      {stillToChoose.length ? (
-        <p className={styles.status}>
-          {review ? `Still to choose: ${stillToChoose.join(', ')}.` : `${choicesLeft(bundle)}.`}
-          {items.some((i) => i.pendingOption)
-            ? ' “From” prices aren’t in the subtotal until they’re final.'
-            : ''}
-        </p>
-      ) : null}
-
-      {unavailable.length ? (
-        <p className={styles.notice}>
-          {unavailable.length === 1 ? '1 item' : `${unavailable.length} items`} can’t be
-          bought online yet and won’t be added to the cart
-          {review ? `: ${unavailable.map((i) => i.product.title).join(', ')}` : ''}. Contact us
-          to order {unavailable.length === 1 ? 'it' : 'them'}.
-        </p>
-      ) : null}
+      <Totals bundle={bundle} spellOut={review} />
 
       <AddBundle model={model} bundle={bundle} onAdd={onAdd} trackRole="add-to-cart" />
 
@@ -1318,7 +1424,10 @@ function ReviewItem({item, onOverride}) {
   const id = useId();
   const image = item.variant.image ?? item.product.featuredImage;
   const variant = variantName(item);
-  const canChange = item.freeOptions?.length > 0 && (item.choosable || !item.pendingOption);
+  const canChange =
+    Boolean(onOverride) &&
+    item.freeOptions?.length > 0 &&
+    (item.choosable || !item.pendingOption);
 
   return (
     <li className={styles.reviewItem}>
@@ -1337,6 +1446,11 @@ function ReviewItem({item, onOverride}) {
         <span className={styles.itemTitle}>{item.displayTitle ?? item.product.title}</span>
         {!canChange && !item.pendingOption && variant ? (
           <span className={styles.itemVariant}>{variant}</span>
+        ) : null}
+        {!canChange && item.choosable && item.pendingOption ? (
+          <span className={styles.itemVariant}>
+            {cleanName(item.pendingOption)}: not chosen yet
+          </span>
         ) : null}
         <span className={styles.reviewQty}>Qty {item.quantity}</span>
         {canChange ? (
@@ -1431,6 +1545,22 @@ function Price({amount, currencyCode = 'USD'}) {
       withoutTrailingZeros
       data={{amount: String(Number(amount) || 0), currencyCode}}
     />
+  );
+}
+
+/** @param {{onClick: () => void}} props */
+function StartOver({onClick}) {
+  const trackId = useTrackId();
+  return (
+    <button
+      type="button"
+      className={styles.restart}
+      onClick={onClick}
+      data-track-id={trackId('reset')}
+    >
+      <RestartIcon />
+      Start Over
+    </button>
   );
 }
 
