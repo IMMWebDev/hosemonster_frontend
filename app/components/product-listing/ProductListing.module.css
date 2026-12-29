@@ -412,6 +412,15 @@
   width: 100%;
 }
 
+/* Red, not the secondary's usual navy: the card's own border is red on hover.
+ * `.card` is there to outrank .btn--secondary:hover whatever the load order.
+ * Keep in step with ProductCards.module.css. */
+.card .cardCta:hover {
+  background-color: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-action-text);
+}
+
 /*
  * -----------------------------------------------------------------------------
  * RESPONSIVE — house breakpoints (app/styles/layout.css)
