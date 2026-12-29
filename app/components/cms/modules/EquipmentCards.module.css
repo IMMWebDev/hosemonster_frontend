@@ -22,6 +22,10 @@
   max-width: var(--container-outer-bleed);
   margin-inline: auto;
   padding-inline: var(--container-gutter-bleed);
+
+  /* Between cards, and between them and the panels: one grid. */
+  --card-gap: clamp(16px, 2vw, 24px); /* from the design */
+  --card-padding: var(--space-7); /* 28px, from the design */
 }
 
 /* Styleguide Eyebrow. */
@@ -63,7 +67,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2vw, 24px); /* from the design */
+  gap: var(--card-gap);
   margin-top: 28px; /* from the design */
 }
 
@@ -96,7 +100,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 14px; /* from the design */
-  padding: var(--space-7); /* 28px, from the design */
+  padding: var(--card-padding);
 }
 
 /* Styleguide H3. Every property set: a bare h3 is the orange eyebrow. */
@@ -160,61 +164,32 @@
 
 /* ---- link panels ---- */
 
+/* On the cards' own columns, so every edge lines up with a card's. */
 .groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: var(--space-4);
-  margin-top: var(--space-8);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--card-gap);
+  margin-top: var(--card-gap);
 }
 
 .group {
-  padding: var(--space-6);
+  grid-column: span var(--span);
+  padding: var(--card-padding);
   border: var(--border-width-thick) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
+/* A wide panel's links in columns, each as wide as a card's own list: the gap
+ * is what two cards would have between their text. */
 .groupLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.groupItem {
-  margin: 0; /* reset.css spaces every <li> */
-}
-
-/* The site's arrow link, with room to tap. */
-.groupLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px; /* from the design */
-  min-height: 32px;
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-bold);
-  line-height: 1.35;
-  color: var(--color-text-link);
-}
-
-/* The icon points down; turned to point right, and it nudges on hover. */
-.groupLinkIcon {
-  flex: none;
-  transform: rotate(-90deg);
-  transition: transform var(--duration-fast) var(--ease-default);
-}
-
-.groupLink:hover .groupLinkIcon {
-  transform: translateX(4px) rotate(-90deg);
-}
-
-.groupLink:focus-visible {
-  outline: var(--border-width-thick) solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  display: grid;
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: calc(
+    var(--card-gap) + 2 * (var(--card-padding) + var(--border-width-thick))
+  );
 }
 
 /* ---- responsive ---- */
@@ -232,6 +207,20 @@
   .card:last-child:nth-child(odd) .media {
     aspect-ratio: 5 / 2;
   }
+
+  /* A panel to a row. */
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group {
+    grid-column: auto;
+  }
+
+  .groupLinks {
+    grid-template-rows: repeat(var(--tablet-rows), auto);
+    column-gap: var(--space-8);
+  }
 }
 
 @media (max-width: 699px) {
@@ -243,25 +232,11 @@
     aspect-ratio: 16 / 10;
   }
 
-  .cardText {
-    padding: var(--space-5);
-  }
-
-  .group {
-    padding: var(--space-5);
-  }
-
-  .groupLink {
-    min-height: 44px;
+  .inner {
+    --card-padding: var(--space-5);
   }
 
   .groupLinks {
-    gap: 0 var(--space-5);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .groupLinkIcon {
-    transition: none;
+    display: block;
   }
 }

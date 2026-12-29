@@ -52,11 +52,13 @@ export function useListLinks(products = {}) {
  * @param {{
  *   links: ReturnType<ReturnType<typeof useListLinks>>,
  *   trackRole: string,
+ *   className?: string,
  * }} props - `trackRole` is the card's; each row adds "-link-1", "-link-2"…
+ *   `className` goes on the list, for a caller that sets it in columns.
  */
-export default function LinkRows({links, trackRole}) {
+export default function LinkRows({links, trackRole, className = ''}) {
   return (
-    <ul className={styles.list}>
+    <ul className={`${styles.list} ${className}`.trim()}>
       {links.map(({key, link}, i) => (
         <li key={key} className={styles.row}>
           <CmsLink
