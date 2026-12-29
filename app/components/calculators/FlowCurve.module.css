@@ -1,0 +1,244 @@
+/*
+ * Flow curve — sprint-06 hifi_hydrantflowcalculator.html. See FlowCurve.jsx
+ * for why the lines are SVG and everything else is HTML.
+ */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-ui); /* 16px in the design */
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0; /* reset.css spaces every <li> */
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-body);
+}
+
+.keyLine {
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-action);
+}
+
+.dot {
+  flex: none;
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+}
+
+.testDot {
+  background: var(--color-text);
+}
+
+.ratedDot {
+  border: 3px solid var(--color-action);
+  background: var(--color-surface);
+}
+
+.readDot {
+  border: 2px solid var(--color-surface);
+  background: var(--color-text);
+}
+
+/* Room at the left for the pressure figures and below for the flow ones. */
+.chart {
+  padding-left: 40px;
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  line-height: 1.2;
+  color: var(--color-text-body);
+}
+
+.axisY,
+.axisX {
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+.axisY {
+  margin-bottom: var(--space-2);
+}
+
+.axisX {
+  margin-top: 30px; /* clears the figures under the axis */
+  text-align: right;
+}
+
+.plot {
+  container-type: inline-size; /* 1cqw = 1% of the chart, for .pointLabel */
+  position: relative;
+  height: clamp(240px, 26vw, 340px);
+  border-left: 1.5px solid var(--color-text-faint);
+  border-bottom: 1.5px solid var(--color-text-faint);
+  cursor: crosshair;
+  /* Dragging across reads the curve; dragging up or down still scrolls. */
+  touch-action: pan-y;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lines line,
+.lines .curve {
+  vector-effect: non-scaling-stroke;
+}
+
+.grid {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.ratedLine {
+  stroke: var(--color-action);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  opacity: 0.6;
+}
+
+.curve {
+  fill: none;
+  stroke: var(--color-action);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fillTop {
+  stop-color: var(--color-action);
+  stop-opacity: 0.22;
+}
+
+.fillBottom {
+  stop-color: var(--color-action);
+  stop-opacity: 0.02;
+}
+
+.tickY {
+  position: absolute;
+  right: calc(100% + var(--space-2));
+  translate: 0 -50%;
+}
+
+.tickX {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  translate: -50% 0;
+}
+
+/* At the left, under the curve, where nothing else is drawn. */
+.ratedLineLabel {
+  position: absolute;
+  left: var(--space-2);
+  translate: 0 calc(-100% - 4px);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-link);
+}
+
+.point {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.point .dot {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+/* On a light chip, so a label stays readable where it crosses the curve. */
+.pointLabel {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  translate: min(4px, (100 - var(--share)) * 1cqw - 100%) 0;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.pointLabel[hidden] {
+  display: none;
+}
+
+.below {
+  top: 10px;
+  bottom: auto;
+  translate: max(-100% - 4px, var(--share) * -1cqw) 0;
+}
+
+/* The reading under the pointer: a drop line and a dark chip. */
+.crosshair {
+  position: absolute;
+  bottom: 0;
+  border-left: 1.5px dashed var(--color-text-muted);
+  pointer-events: none;
+}
+
+.readDot + .pointLabel {
+  background: var(--color-surface-inverse);
+  color: var(--color-text-inverse);
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+  font-size: var(--text-ui);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.caption {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-3) 0 0;
+}

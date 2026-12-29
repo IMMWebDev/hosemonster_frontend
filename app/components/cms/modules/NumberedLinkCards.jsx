@@ -1,9 +1,8 @@
 import {useRouteLoaderData} from 'react-router';
 import CmsLink from '~/components/cms/CmsLink';
+import LinkRows, {useListLinks} from '~/components/cms/LinkRows';
 import RaisedMarks from '~/components/cms/RaisedMarks';
 import {linkDestination} from '~/lib/cms-links';
-import {productRefFor} from '~/lib/module-products';
-import {useProductPath} from '~/lib/product-urls';
 import {strapiMedia} from '~/lib/strapi-media';
 import {useTrackingRoot} from '~/lib/tracking';
 import styles from './NumberedLinkCards.module.css';
@@ -16,16 +15,11 @@ import styles from './NumberedLinkCards.module.css';
  * cards, each a numbered stage with a title, a small label and a list of
  * links, and an optional button under the row.
  *
- * The links are a divided list — a row per link, navy text, the chevron
- * pinned right — rather than the comp's stacked orange links: long product
- * names wrap inside their row, the orange stays for the numerals, and every
- * row is a full-width tap target.
+ * The links are a divided list, each a product or anything else: LinkRows,
+ * shared with Equipment Cards.
  *
- * A link is either a product or anything else (utilities.list-link). A
- * product link carries only a reference; its name and URL come from Shopify,
- * resolved by the route loader with the Product Cards lookup
- * (lib/module-products), so `products` arrives here keyed by the reference.
- * A reference Shopify doesn't know hides its row.
+ * A card can carry a sentence under its title, and one can be marked "You are
+ * in this step" (sprint-06 hifi_monsterhardware.html).
  *
  * The cards lift on hover, as the comp draws them, but they aren't links:
  * the rows are the targets, and a row only reacts when the pointer is on it.
@@ -40,6 +34,8 @@ import styles from './NumberedLinkCards.module.css';
  *     cards?: Array<{
  *       id?: number,
  *       title?: string,
+ *       description?: string,
+ *       youAreHere?: boolean | null,
  *       label?: string,
  *       links?: Array<object>,
  *     }>,
@@ -52,7 +48,7 @@ import styles from './NumberedLinkCards.module.css';
  */
 export default function NumberedLinkCards({data, products = {}, baseUrl}) {
   const trackingRoot = useTrackingRoot();
-  const pathFor = useProductPath();
+  const linksFor = useListLinks(products);
   const watermark = useRouteLoaderData('root')?.cmsOptions?.watermark;
   const {eyebrow, heading, body, cards = [], primaryCTA} = data ?? {};
   if (!heading) return null;
@@ -60,25 +56,6 @@ export default function NumberedLinkCards({data, products = {}, baseUrl}) {
   const backgroundUrl = strapiMedia(data.backgroundImage?.url, baseUrl);
   const watermarkUrl = strapiMedia(watermark?.url, baseUrl);
   const visibleCards = cards.filter((card) => card?.title);
-
-  /**
-   * A list link as a plain link object CmsLink can render, or null when it
-   * goes nowhere. Products: Shopify's name (unless Link Text overrides it)
-   * and the product's URL.
-   */
-  const resolve = (item) => {
-    const ref = productRefFor(item);
-    if (ref) {
-      const product = products[ref];
-      if (!product) return null;
-      return {
-        linkText: item.linkText?.trim() || product.title,
-        linkUrl: pathFor(product.handle),
-        openNewTab: item.openNewTab,
-      };
-    }
-    return item?.linkText?.trim() && linkDestination(item) ? item : null;
-  };
 
   return (
     <section {...trackingRoot} className={styles.section}>
@@ -121,48 +98,49 @@ export default function NumberedLinkCards({data, products = {}, baseUrl}) {
         {visibleCards.length > 0 ? (
           <ol className={styles.grid}>
             {visibleCards.map((card, i) => {
-              const links = (card.links ?? [])
-                .map((item) => ({item, link: resolve(item)}))
-                .filter(({link}) => link);
+              const links = linksFor(card.links);
               return (
                 <li
                   key={card.id ?? i}
                   className={styles.item}
                   data-reveal
                   style={{'--reveal-i': i + 3}}
+                  aria-current={card.youAreHere ? 'step' : undefined}
                 >
-                  <div className={styles.card}>
-                  {/* The <ol> already announces the position. */}
-                  <span className={styles.number} aria-hidden="true">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <h3 className={styles.title}>
-                    <RaisedMarks text={card.title} />
-                  </h3>
-
-                  {links.length > 0 ? (
-                    <div className={styles.links}>
-                      {card.label ? (
-                        <p className={styles.label}>{card.label}</p>
+                  <div
+                    className={
+                      card.youAreHere
+                        ? `${styles.card} ${styles.current}`
+                        : styles.card
+                    }
+                  >
+                    <div className={styles.numberRow}>
+                      {/* The <ol> already announces the position. */}
+                      <span className={styles.number} aria-hidden="true">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      {card.youAreHere ? (
+                        <p className={styles.currentBadge}>
+                          <Pin />
+                          You are in this step
+                        </p>
                       ) : null}
-                      <ul className={styles.list}>
-                        {links.map(({item, link}, j) => (
-                          <li key={item.id ?? j} className={styles.row}>
-                            <CmsLink
-                              link={link}
-                              className={styles.rowLink}
-                              trackRole={`card-${i + 1}-link-${j + 1}`}
-                            >
-                              <span className={styles.rowText}>
-                                <RaisedMarks text={link.linkText} />
-                              </span>
-                              <Chevron />
-                            </CmsLink>
-                          </li>
-                        ))}
-                      </ul>
                     </div>
-                  ) : null}
+                    <h3 className={styles.title}>
+                      <RaisedMarks text={card.title} />
+                    </h3>
+                    {card.description ? (
+                      <p className={styles.description}>{card.description}</p>
+                    ) : null}
+
+                    {links.length > 0 ? (
+                      <div className={styles.links}>
+                        {card.label ? (
+                          <p className={styles.label}>{card.label}</p>
+                        ) : null}
+                        <LinkRows links={links} trackRole={`card-${i + 1}`} />
+                      </div>
+                    ) : null}
                   </div>
                 </li>
               );
@@ -184,22 +162,20 @@ export default function NumberedLinkCards({data, products = {}, baseUrl}) {
   );
 }
 
-function Chevron() {
+/** A map pin, for "You are in this step". */
+function Pin() {
   return (
     <svg
-      className={styles.chevron}
-      width="7"
+      width="10"
       height="12"
-      viewBox="-12 -12 682 1229"
+      viewBox="0 0 10 12"
+      fill="currentColor"
       aria-hidden="true"
       focusable="false"
     >
-      <polygon
-        points="0,0 225,0 658,602 225,1205 0,1205 423,602"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="24"
-        strokeLinejoin="round"
+      <path
+        fillRule="evenodd"
+        d="M5 0a5 5 0 0 0-5 5c0 3.6 5 7 5 7s5-3.4 5-7a5 5 0 0 0-5-5Zm0 6.9a1.9 1.9 0 1 1 0-3.8 1.9 1.9 0 0 1 0 3.8Z"
       />
     </svg>
   );

@@ -18,7 +18,8 @@ import {slugify} from '~/lib/tracking';
  * It lets go the moment the visitor takes over (wheel, touch, click, key — even
  * before hydration, via a flag set by the inline script in app/root.jsx) or
  * after SETTLE_MS, and it never fights a restored position: back/forward and
- * reload are left to React Router's ScrollRestoration.
+ * reload are left to React Router's ScrollRestoration, bar one small nudge
+ * (uncoverTarget).
  *
  * On a link click it also moves focus to the target, which the browser would
  * have done for a plain fragment link but doesn't when React Router handles
@@ -52,7 +53,7 @@ export function useHashScroll() {
       // They scrolled, tapped or typed before hydration: they've taken over.
       if (/** @type {any} */ (window).__earlyUserInput) return undefined;
     } else if (navigationType === 'POP' && !isBrowserFragmentEntry(location)) {
-      return undefined;
+      return uncoverTarget(findHashTarget(hash));
     }
 
     const target = findHashTarget(hash);
@@ -61,6 +62,8 @@ export function useHashScroll() {
     let frame = 0;
     let timer = 0;
     let lastTop = /** @type {number | null} */ (null);
+    let lastRoom = 0;
+    let landed = false;
     let stopped = false;
 
     const tick = () => {
@@ -68,8 +71,22 @@ export function useHashScroll() {
       // Document-relative, so it only changes when layout above the target
       // shifts — not while the scroll itself is moving.
       const top = target.getBoundingClientRect().top + window.scrollY;
-      if (lastTop === null || Math.abs(top - lastTop) > 1) {
+      // The room to leave above it can change on the way too: with a Jump Bar
+      // it's less once the site header has slid off (JumpBar.module.css).
+      const room = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const moved = lastTop === null || Math.abs(top - lastTop) > 1;
+      const there =
+        lastTop !== null && Math.abs(window.scrollY - (lastTop - lastRoom)) <= 1;
+      if (there) landed = true;
+      if (!moved && Math.abs(room - lastRoom) > 1 && landed && !there) {
+        // It had landed, and only the header has moved since: the page was
+        // scrolled by something that fires none of STOP_EVENTS (a screen
+        // reader, the iPhone status bar). Aiming again would pull it back.
+        return stop();
+      }
+      if (moved || Math.abs(room - lastRoom) > 1) {
         lastTop = top;
+        lastRoom = room;
         // No `behavior`: html's scroll-behavior decides — smooth by default,
         // instant under prefers-reduced-motion (app/styles/motion.css). A
         // repeat call retargets a scroll already in flight. scroll-margin-top
@@ -119,6 +136,54 @@ export function useHashScroll() {
     // The location object, not its key: every fragment entry the browser makes
     // itself shares the key "default", so the key alone can't tell two apart.
   }, [location, navigationType]);
+}
+
+/**
+ * After Back or Forward: the restored position can leave the section behind
+ * the site header. It was saved with the header slid away, and restoring it
+ * scrolls the page up, which brings the header back — over the heading, where
+ * a Jump Bar or the Glossary's letters are pushed down with it.
+ *
+ * Waits for the page to come to rest, then moves only if the section's top is
+ * on screen but covered. Anywhere else, the visitor had scrolled away from it
+ * and is back where they were.
+ *
+ * @param {HTMLElement | null} target
+ * @returns {(() => void) | undefined} cleanup
+ */
+function uncoverTarget(target) {
+  if (!target) return undefined;
+  let frame = 0;
+  let lastY = window.scrollY;
+  let framesAtRest = 0;
+
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    window.clearTimeout(timer);
+    STOP_EVENTS.forEach((type) =>
+      window.removeEventListener(type, stop, {capture: true}),
+    );
+  };
+
+  const tick = () => {
+    framesAtRest = window.scrollY === lastY ? framesAtRest + 1 : 0;
+    lastY = window.scrollY;
+    if (framesAtRest < 10) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    const {top} = target.getBoundingClientRect();
+    const room = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    if (top >= 0 && top < room - 1) target.scrollIntoView({block: 'start'});
+    stop();
+  };
+
+  STOP_EVENTS.forEach((type) =>
+    window.addEventListener(type, stop, {passive: true, capture: true}),
+  );
+  const timer = window.setTimeout(stop, SETTLE_MS);
+  frame = requestAnimationFrame(tick);
+  return stop;
 }
 
 /** How long to keep re-aiming. Comfortably past a smooth scroll down a long page. */

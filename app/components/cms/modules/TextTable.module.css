@@ -173,8 +173,20 @@
   text-transform: uppercase;
 }
 
-/* Row names — bold navy. */
-.table tbody th {
+/* What the table shows, in small print across its top. */
+.caption {
+  caption-side: top;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: var(--border-width-thick) solid var(--color-border);
+  font-size: var(--text-detail);
+  line-height: var(--leading-body-sm);
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+/* Row names, and a second column set in bold — bold navy. */
+.table tbody th,
+.table td.strong {
   font-weight: var(--weight-bold);
   color: var(--color-text);
 }
@@ -190,6 +202,98 @@
 /* Every second row tinted, as drawn. */
 .table tbody tr:nth-child(even) {
   background: var(--color-surface-alt);
+}
+
+/*
+ * Rows with a product — sprint-06 hifi_monsterhardware.html. The link's ::after
+ * covers the row, so all of it can be clicked; the row answers the pointer
+ * with a tint and an orange edge, as drawn.
+ */
+.productRow {
+  position: relative;
+}
+
+/* A very old Safari ignores the line above; this keeps the cover inside the
+ * table there. */
+.tableWrap:has(.productRow) {
+  position: relative;
+}
+
+.table .productRow th,
+.table .productRow td {
+  padding-block: var(--space-3);
+  vertical-align: middle;
+}
+
+.table tbody .productRow,
+.table tbody .productRow:nth-child(even) {
+  background: var(--color-surface);
+  transition:
+    background-color var(--duration-fast) var(--ease-default),
+    box-shadow var(--duration-fast) var(--ease-default);
+}
+
+.table tbody .productRow:hover {
+  background: var(--color-surface-alt);
+  box-shadow: inset 4px 0 0 var(--color-action);
+}
+
+.productName {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.productImage {
+  flex: none;
+  box-sizing: border-box;
+  width: 64px !important; /* over Hydrogen's inline 100% */
+  height: 64px;
+  padding: 3px;
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  object-fit: contain;
+}
+
+.table .linkCell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The site's arrow link. */
+.productLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* from the design */
+  font-weight: var(--weight-bold);
+  color: var(--color-text-link);
+}
+
+.productLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.productLinkIcon {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.productRow:hover .productLinkIcon {
+  transform: translateX(4px) rotate(-90deg);
+}
+
+/* The ring goes round the whole row: that's what the link covers. */
+.productLink:focus-visible {
+  outline: none;
+}
+
+.productLink:focus-visible::after {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: -2px;
 }
 
 /* ---- note ---- */
@@ -228,6 +332,38 @@
 }
 
 /*
+ * Two notes, side by side while each can keep ~360px — sprint-06
+ * hifi_nfpacompliance.html draws them as tinted panels with no border, on the
+ * white band; on a grey one they keep the white panel, or they'd vanish.
+ */
+.notePair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.notePair .note {
+  margin-top: 0;
+}
+
+.section:not(.grey) .notePair .note {
+  border-block: 0;
+  border-right: 0;
+  background: var(--color-surface-alt);
+}
+
+/* A plain closing line under everything. */
+.footnote {
+  margin-top: var(--space-5);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-body);
+}
+
+/*
  * -----------------------------------------------------------------------------
  * RESPONSIVE — house breakpoints (app/styles/layout.css)
  * -----------------------------------------------------------------------------
@@ -237,8 +373,16 @@
 /* tablet — the cells tighten so three columns keep their room. */
 @media (max-width: 1099px) {
   .table th,
-  .table td {
+  .table td,
+  .caption {
     padding: var(--space-4);
+  }
+}
+
+/* A reference stays on one line ("AWWA C651 / C652") where there's room. */
+@media (min-width: 1100px) {
+  .table td.strong {
+    white-space: nowrap;
   }
 }
 
@@ -253,8 +397,13 @@
   .table tbody,
   .table tr,
   .table th,
-  .table td {
+  .table td,
+  .caption {
     display: block;
+  }
+
+  .caption {
+    padding: var(--space-4) var(--space-5);
   }
 
   .table thead {
@@ -283,7 +432,7 @@
    * screen reader, which already gets the header through the roles, doesn't
    * hear it twice; the first declaration is the fallback where that syntax
    * isn't supported. */
-  .table td::before {
+  .table td:not(.linkCell)::before {
     content: attr(data-label);
     content: attr(data-label) / '';
     display: block;
@@ -293,6 +442,17 @@
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
+
+  /* A product's row: the gaps come from the cells' margins here, and its link
+   * has no column name to show. */
+  .table .productRow th,
+  .table .productRow td {
+    padding-block: 0;
+  }
+
+  .table .linkCell {
+    text-align: left;
+  }
 }
 
 /* mobile — slimmer padding. */
@@ -300,5 +460,12 @@
   .table tbody tr,
   .note {
     padding: var(--space-5) var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table tbody .productRow,
+  .productLinkIcon {
+    transition: none;
   }
 }

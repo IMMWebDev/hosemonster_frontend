@@ -268,6 +268,65 @@
 }
 
 /*
+ * Numbered cards — sprint-06 hifi_hydrantflowcalculator.html, "What a hydrant
+ * flow test takes". The number sits over the image's top-left corner; .card is
+ * its positioning box.
+ */
+.numbered .card {
+  position: relative;
+}
+
+.numbered .cardMedia {
+  border-bottom: var(--border-width-thick) solid var(--color-border);
+}
+
+.cardNumber {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+  font-family: var(--font-body);
+  font-size: 1.1875rem; /* 19px bold: the smallest white-on-orange allows */
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-action-text);
+}
+
+/* No image: the same frame, holding the badge. */
+.noImage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* .cardImage's shape, with the frame's rule outside it as it is there. */
+  box-sizing: content-box;
+  aspect-ratio: 16 / 10;
+}
+
+.noImage .cardBadge {
+  align-self: center;
+}
+
+/* Beside an image: the opposite corner, level with the number. */
+.cardText .cornerBadge {
+  position: absolute;
+  top: calc(var(--space-4) + 20px); /* the number's middle */
+  right: var(--space-4);
+  translate: 0 -50%;
+  background: var(--color-surface);
+}
+
+/* Cut-outs get room around them, clear of the number. */
+.numbered.fitImages .cardImage {
+  padding: var(--space-6);
+}
+
+/*
  * Note — sprint-05 hifi_firepumptesting.html, "Testing a truck pump instead?".
  * The orange-edged white callout Link Cards and Text & Table use. Its heading
  * is the comp's 20px display H3 (styleguide H3), not the bold body-size lead

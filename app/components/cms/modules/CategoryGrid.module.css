@@ -165,6 +165,11 @@
   transition: box-shadow var(--duration-fast) var(--ease-default);
 }
 
+/* An odd last card fills its row rather than leaving a hole beside it. */
+.card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .cardImage {
   position: absolute;
   inset: 0;

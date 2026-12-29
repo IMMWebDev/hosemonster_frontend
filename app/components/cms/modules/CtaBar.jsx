@@ -18,12 +18,14 @@ import styles from './CtaBar.module.css';
  *   data: {
  *     eyebrow?: string,
  *     heading?: string,
+ *     leadIn?: string,
  *     body?: string,
  *     bullets?: Array<{id: number, label: string}>,
  *     primaryCTA?: object,
  *     secondaryCTA?: object,
  *     background?: 'navy' | 'red',
  *     backgroundImage?: {url?: string},
+ *     buttonPlacement?: 'right' | 'below' | null,
  *   },
  *   baseUrl?: string,
  * }} props
@@ -33,17 +35,33 @@ export default function CtaBar({data, baseUrl}) {
   const {
     eyebrow,
     heading,
+    leadIn,
     body,
     bullets = [],
     primaryCTA,
     secondaryCTA,
     background,
+    buttonPlacement,
   } = data ?? {};
   const items = bullets.filter((b) => b?.label);
+  // A blank line in the body starts a new paragraph.
+  const paragraphs = (body ?? '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const hasAction = Boolean(primaryCTA?.linkText || secondaryCTA?.linkText);
 
   if (!heading) return null;
 
   const backgroundUrl = strapiMedia(data.backgroundImage?.url, baseUrl);
+  // With no buttons beside it, the copy takes the width of the bar — unless
+  // there's a photo, which the scrim leaves bare on the right.
+  const isWide = !hasAction && !backgroundUrl;
+  // Copy and buttons stacked in the left half, the photo clear on the right
+  // (sprint-06 hifi_monsterhardware.html). Only with a photo: without one that
+  // half would be empty. Null is "right".
+  const isBelow =
+    hasAction && Boolean(backgroundUrl) && buttonPlacement === 'below';
 
   /*
    * Only "red" gets a class. Strapi applies an enum default on CREATE only, so
@@ -74,7 +92,12 @@ export default function CtaBar({data, baseUrl}) {
   return (
     <section {...trackingRoot} className={styles.section}>
       <div className={styles.inner}>
-        <div className={`${styles.bar} ${backgroundClass}`.trim()} data-reveal>
+        <div
+          className={[styles.bar, backgroundClass, isBelow && styles.below]
+            .filter(Boolean)
+            .join(' ')}
+          data-reveal
+        >
           {backgroundUrl ? (
             /* Parallax sits on the wrapper, not the <img> — a CSS animation
                overrides a transition on the same property, so an element with
@@ -103,10 +126,23 @@ export default function CtaBar({data, baseUrl}) {
           ) : null}
 
           <div className={styles.content}>
-            <div className={styles.copy}>
+            <div
+              className={
+                isWide ? `${styles.copy} ${styles.wide}` : styles.copy
+              }
+            >
               {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
               <h2 className={styles.heading}>{heading}</h2>
-              {body ? <p className={styles.body}>{body}</p> : null}
+              {leadIn?.trim() ? (
+                <p className={styles.leadIn}>{leadIn}</p>
+              ) : null}
+              {paragraphs.map((p, i) => (
+                // The paragraphs of one fixed text: position is identity.
+                // eslint-disable-next-line react/no-array-index-key
+                <p className={styles.body} key={i}>
+                  {p}
+                </p>
+              ))}
               {items.length > 0 ? (
                 // role="list": list-style: none strips list semantics in Safari.
                 <ul className={styles.bullets} role="list">
@@ -119,7 +155,7 @@ export default function CtaBar({data, baseUrl}) {
               ) : null}
             </div>
 
-            {primaryCTA?.linkText || secondaryCTA?.linkText ? (
+            {hasAction ? (
               <div className={styles.action}>
                 {primaryCTA?.linkText ? (
                   <CmsLink

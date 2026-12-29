@@ -1,0 +1,459 @@
+/*
+ * Download Library module — sprint-06 hifi_flowchartsdownloads.html: the
+ * filter row, then a band per section with its groups as rows that open to a
+ * grid of cards.
+ */
+
+/* Full-bleed, so the grey bands reach the viewport edge; .inner adds the
+ * gutter back. */
+.library {
+  margin-inline: calc(-1 * var(--main-gutter));
+  width: calc(100% + 2 * var(--main-gutter));
+  /* As the Video Library: the hero above brings the rest of the gap. */
+  padding-top: var(--space-8);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--container-outer-bleed);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter-bleed);
+}
+
+.heading {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.heading sup {
+  font-size: 0.6em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+/* ---- filters ---- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+  border-bottom: var(--border-width-thick) solid var(--color-border);
+}
+
+.filters .heading {
+  margin-bottom: var(--space-4);
+}
+
+/* The Video Library's filter label: Detail, bold caps, untracked. */
+.filterLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-card-title);
+  text-transform: uppercase;
+  color: var(--color-text-soft);
+  margin: 0 0 10px; /* exact value from the design */
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li,
+.grid li {
+  margin: 0; /* reset.css spaces every <li> */
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  text-decoration: none;
+  color: var(--color-text-body);
+  transition:
+    background-color var(--duration-control) var(--ease-default),
+    border-color var(--duration-control) var(--ease-default),
+    color var(--duration-control) var(--ease-default);
+}
+
+/* Two classes, to outrank reset.css's a:hover:not(.btn). */
+.chips .chip:hover {
+  border-color: var(--color-text);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.chips .chip[aria-current],
+.chips .chip[aria-current]:hover {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+}
+
+/* Clear of the sticky header, which slides back in as the page scrolls up —
+ * tabbing backwards would otherwise put the focused row under it. */
+.summary,
+.linked,
+.unit {
+  scroll-margin-top: 96px;
+}
+
+.chip:focus-visible,
+.unit:focus-visible,
+.linked:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-action);
+  outline-offset: 2px;
+}
+
+/* "66 files", and "32 charts" beside a band's heading. */
+.count {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-soft);
+  margin: 0;
+}
+
+/* ---- bands ---- */
+
+.band {
+  /* Stated: reset.css gives a bare <section> its own padding. */
+  padding-block: var(--container-block);
+}
+
+.grey {
+  background-color: var(--color-surface-alt);
+}
+
+.bandHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.body {
+  margin-top: var(--space-3);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: 28px; /* exact value from the design */
+}
+
+.footnote {
+  margin-top: var(--space-6);
+}
+
+/* ---- groups ---- */
+
+.group {
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* `display: flex` drops the disclosure triangle, Safari's too with the rule
+ * below; the +/− tile is the affordance. */
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  list-style: none;
+  cursor: pointer;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-action);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+/* Every property set: a bare h3 is the orange eyebrow in reset.css. */
+.groupTitle {
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  letter-spacing: var(--tracking-normal);
+  text-transform: none;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.toggle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; /* from the design */
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--color-action);
+  color: var(--color-action-text);
+  transition: background-color var(--duration-control) var(--ease-default);
+}
+
+.summary:hover .toggle {
+  background: var(--color-action-hover);
+}
+
+.toggle svg {
+  display: block;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* Plus to minus by fading the upright bar, as in the FAQ: a transform on an
+ * SVG <line> is dropped by the renderer. */
+.toggleBar {
+  transition: opacity var(--duration-fast) var(--ease-default);
+}
+
+.group[open] .toggleBar {
+  opacity: 0;
+}
+
+/* Its height is animated (lib/use-details-animation). Clipping starts below
+ * the cards' own padding, so a lifted card's shadow isn't cut off. */
+.panel {
+  overflow: hidden;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  /* 4px of the top padding is the room a card needs to lift into. */
+  padding: var(--space-1) var(--space-6) var(--space-6);
+  list-style: none;
+}
+
+/* ---- cards ---- */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.linked {
+  transition:
+    border-color var(--duration-control) var(--ease-default),
+    box-shadow var(--duration-control) var(--ease-default),
+    translate var(--duration-control) var(--ease-default);
+}
+
+/* The house card hover. Two classes, to outrank a:hover:not(.btn). */
+.card.linked:hover {
+  border-color: var(--color-action);
+  box-shadow: var(--shadow-card-hover);
+  color: var(--color-text);
+  text-decoration: none;
+  translate: 0 var(--card-lift);
+}
+
+.media {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-bottom: var(--border-width-thick) solid var(--color-border);
+}
+
+.cover {
+  background: var(--brand-navy);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-image) var(--ease-default);
+}
+
+.linked:hover .image {
+  transform: scale(var(--card-image-scale));
+}
+
+/* The word under the flame, where the art leaves room for it. */
+.coverLabel {
+  position: absolute;
+  inset: 68% 0 auto;
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-text-inverse);
+}
+
+.cardText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px; /* exact value from the design */
+  padding: var(--space-5);
+}
+
+.withUnits {
+  gap: 14px; /* exact value from the design */
+}
+
+.name {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.35;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.details {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-muted);
+}
+
+/* The dark orange: legible at this size, where the brand orange isn't. */
+.action {
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-link);
+}
+
+/* GPM and LPM, held to the foot of the card so a row's buttons line up. */
+.units {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px; /* exact value from the design */
+  padding: 10px var(--space-1);
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-text);
+  transition:
+    background-color var(--duration-control) var(--ease-default),
+    border-color var(--duration-control) var(--ease-default);
+}
+
+.units .unit:hover {
+  border-color: var(--color-action);
+  background: #fdf1ee; /* from the design */
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.unitName {
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+}
+
+/* ---- responsive ---- */
+
+/* The design's steps, 4, 3, 2 and 1 across. */
+@media (max-width: 1179px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 899px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 699px) {
+  .library {
+    padding-top: var(--space-4);
+  }
+
+  .summary {
+    padding: var(--space-4);
+  }
+
+  .grid {
+    padding-inline: var(--space-4);
+    padding-bottom: var(--space-4);
+  }
+}
+
+/* One across while two would squeeze the GPM and LPM buttons. */
+@media (max-width: 599px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip,
+  .toggle,
+  .toggleBar,
+  .linked,
+  .image,
+  .unit {
+    transition: none;
+  }
+
+  .card.linked:hover {
+    translate: none;
+  }
+
+  .linked:hover .image {
+    transform: none;
+  }
+}

@@ -457,6 +457,18 @@
   .copy {
     padding: var(--space-10) var(--space-8);
   }
+
+  /* Here a body runs well past where the scrim clears, over whatever the
+   * photo shows there, so it fades later and never quite goes. */
+  .withBody .scrim {
+    background: linear-gradient(
+      90deg,
+      rgb(28 58 85 / 100%) 0%,
+      rgb(28 58 85 / 90%) 45%,
+      rgb(28 58 85 / 75%) 75%,
+      rgb(28 58 85 / 35%) 100%
+    );
+  }
 }
 
 /* mdTablet — the scrim goes vertical: at narrow widths the copy sits over the
@@ -485,7 +497,8 @@
   /* Compact too: the copy spans the card here, so the side-to-side veil
    * would leave its right end on a barely tinted photo. */
   .scrim,
-  .compact .scrim {
+  .compact .scrim,
+  .withBody .scrim {
     background: linear-gradient(
       to bottom,
       rgb(28 58 85 / 88%) 0%,

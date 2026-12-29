@@ -119,6 +119,33 @@ export function moduleTrackingIds(blocks, pageKey) {
 }
 
 /**
+ * Where a same-page link to each module should point: the name an editor would
+ * type (the module's Tracking ID, slugged) → the HTML id it really has. They
+ * differ when moduleTrackingIds had to rename a repeat or a reserved name
+ * ("Products" → products-2), and for a Product Feed, whose id is always
+ * FEED_ANCHOR. A name used twice goes to the first module with it.
+ *
+ * A Map, not an object, so a name like "constructor" can't match by accident.
+ *
+ * @param {Array<{__component: string, trackingId?: string | null}>} blocks
+ * @param {Array<{anchor: string}>} trackingIds - moduleTrackingIds(blocks, …)
+ * @returns {Map<string, string>}
+ */
+export function moduleAnchors(blocks, trackingIds) {
+  const anchors = new Map();
+  blocks.forEach(({__component, trackingId}, i) => {
+    const {anchor} = trackingIds[i];
+    const name = slugify(trackingId) || anchor;
+    if (anchors.has(name)) return;
+    anchors.set(
+      name,
+      __component === 'module.product-feed' ? FEED_ANCHOR : anchor,
+    );
+  });
+  return anchors;
+}
+
+/**
  * Names everything inside it. `id` is the module id ("smart-monster__lrc-addon"
  * or, for chrome, just "header"); `anchor` is the HTML id for the root, if
  * any.

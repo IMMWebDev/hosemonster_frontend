@@ -66,7 +66,7 @@ export default function PageHero({data, baseUrl}) {
       <div className={styles.inner}>
         <Breadcrumbs breadcrumbs={breadcrumbs} />
 
-        <div className={styles.card}>
+        <div className={body ? `${styles.card} ${styles.withBody}` : styles.card}>
           {bgUrl ? (
             /* Parallax on the wrapper, never on the <img> that also carries
                data-reveal — a CSS animation overrides a transition on the same

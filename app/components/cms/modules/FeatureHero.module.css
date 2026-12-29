@@ -98,6 +98,35 @@
   pointer-events: none;
 }
 
+/*
+ * A hero with body copy (sprint-06 hifi_resourceshub.html). The scrim above is
+ * cut for a heading; 16px copy runs past where it fades, and over a bright
+ * photo it disappears. This is that comp's gradient, but its stops never fall
+ * short of the copy's right edge (the gutter plus 52ch, about 580px, plus
+ * --offset once the column is centred on a wide screen), so it holds on a
+ * tablet and an ultrawide too. 88% navy keeps the copy at 5:1 over pure white.
+ */
+.withBody .scrim {
+  --offset: max(0px, (100% - var(--container-outer-bleed)) / 2);
+
+  background: linear-gradient(
+    90deg,
+    var(--brand-navy) 0%,
+    color-mix(in srgb, var(--brand-navy) 88%, transparent)
+      max(38%, var(--offset) + 600px),
+    color-mix(in srgb, var(--brand-navy) 10%, transparent)
+      max(72%, var(--offset) + 900px)
+  );
+}
+
+/* The trust line isn't held to the copy's 52ch; below this width its end would
+ * run past the scrim, onto the photo. */
+@media (max-width: 1299px) {
+  .withBody .trust {
+    max-width: min(100%, 560px);
+  }
+}
+
 /* Matches .container so the copy aligns with the header and every section. */
 .inner {
   position: relative;
@@ -314,7 +343,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px var(--space-4); /* 10px / 16px in the design */
+  /* 10px down; across, room for the bar with 16px each side of it. */
+  gap: 10px 36px;
+  overflow: clip; /* hides the bar of an item that starts a line */
   width: fit-content;
   max-width: 100%;
   list-style: none;
@@ -331,13 +362,17 @@
   font-weight: var(--weight-regular);
   line-height: var(--leading-body);
   color: var(--hero-meta-ink);
+  position: relative;
   margin: 0;
 }
 
-/* Separators are decoration — generated here so they are never read aloud. */
+/* Separators are decoration — generated here so they are never read aloud.
+ * Each hangs in the gap before its item, so on a wrapped line the first one
+ * falls outside the list and is clipped. */
 .trustItem + .trustItem::before {
   content: '|';
-  margin-right: var(--space-4);
+  position: absolute;
+  left: -20px;
   color: color-mix(in srgb, var(--white) 60%, transparent);
   font-weight: var(--weight-regular);
 }
@@ -346,6 +381,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3); /* 12px in the design */
+}
+
+/* Straight after body copy the buttons need more than the copy's own 16px. */
+.body + .actions {
+  margin-top: var(--space-2);
 }
 
 /*
@@ -380,6 +420,11 @@
     );
   }
 
+  /* The copy fills the width here, so the cover is even. */
+  .withBody .scrim {
+    background: color-mix(in srgb, var(--brand-navy) 88%, transparent);
+  }
+
   .actions {
     width: 100%;
   }
@@ -402,6 +447,14 @@
 
   .actions > * {
     flex: 1 1 auto;
+  }
+
+  /* A long label wraps inside the button instead of running past the edge.
+   * Two classes, to outrank the global .btn's nowrap whatever the load order. */
+  .copy .actions > * {
+    min-width: 0;
+    padding-inline: var(--space-5);
+    white-space: normal;
   }
 }
 

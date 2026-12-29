@@ -29,6 +29,7 @@ const COLUMNS = {three: 3, four: 4};
  *     background?: 'white' | 'grey' | null,
  *     columnsPerRow?: 'three' | 'four',
  *     imageStyle?: 'photo' | 'fit' | null,
+ *     numbered?: boolean | null,
  *     note?: {heading?: string, body?: string} | null,
  *     primaryCTA?: object,
  *     items?: Array<{
@@ -53,6 +54,7 @@ export default function CardGrid({data, baseUrl}) {
     background,
     columnsPerRow,
     imageStyle,
+    numbered,
     items = [],
     note,
     primaryCTA,
@@ -101,11 +103,13 @@ export default function CardGrid({data, baseUrl}) {
              to fill — product cut-outs (sprint-05 hifi_hydrantflowtesting.html,
              "What it takes to run one"). Null is "photo", the default. */
           <div
-            className={
-              imageStyle === 'fit'
-                ? `${styles.grid} ${styles.fitImages}`
-                : styles.grid
-            }
+            className={[
+              styles.grid,
+              imageStyle === 'fit' && styles.fitImages,
+              numbered && styles.numbered,
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={{'--cols': columns}}
           >
             {items.map((item, i) => (
@@ -114,6 +118,7 @@ export default function CardGrid({data, baseUrl}) {
                 item={item}
                 baseUrl={baseUrl}
                 index={i}
+                numbered={Boolean(numbered)}
               />
             ))}
           </div>
@@ -149,9 +154,15 @@ export default function CardGrid({data, baseUrl}) {
 }
 
 /**
- * @param {{item: object, baseUrl?: string, index?: number}} props
+ * `numbered` (sprint-06 hifi_hydrantflowcalculator.html, "What a hydrant flow
+ * test takes") puts the card's position in the corner of its image. A numbered
+ * card with no image keeps the frame, so the row stays level, and shows its
+ * badge there ("This page"); with an image, the badge sits in the opposite
+ * corner.
+ *
+ * @param {{item: object, baseUrl?: string, index?: number, numbered?: boolean}} props
  */
-function Card({item, baseUrl, index = 0}) {
+function Card({item, baseUrl, index = 0, numbered = false}) {
   const {badge, title, description, link} = item;
 
   /*
@@ -180,8 +191,22 @@ function Card({item, baseUrl, index = 0}) {
           />
         </div>
       ) : null}
+      {numbered && !imageUrl ? (
+        <div className={`${styles.cardMedia} ${styles.noImage}`}>
+          {badge ? <p className={styles.cardBadge}>{badge}</p> : null}
+        </div>
+      ) : null}
+      {numbered ? (
+        /* Decorative: the cards are already read in order. */
+        <span className={styles.cardNumber} aria-hidden="true">
+          {index + 1}
+        </span>
+      ) : null}
       <div className={styles.cardText}>
-        {badge ? <p className={styles.cardBadge}>{badge}</p> : null}
+        {badge && imageUrl && numbered ? (
+          <p className={`${styles.cardBadge} ${styles.cornerBadge}`}>{badge}</p>
+        ) : null}
+        {badge && !numbered ? <p className={styles.cardBadge}>{badge}</p> : null}
         <h3 className={styles.cardTitle}>{title}</h3>
         {description ? (
           <p className={styles.cardDescription}>{description}</p>

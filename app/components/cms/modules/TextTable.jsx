@@ -1,7 +1,10 @@
 import {useId} from 'react';
+import {Image} from '@shopify/hydrogen';
 import CmsLink from '~/components/cms/CmsLink';
 import UiIcon from '~/components/icons/UiIcon';
 import {noteBodyHtml} from '~/lib/cms-note';
+import {productRefFor} from '~/lib/module-products';
+import {useProductPath} from '~/lib/product-urls';
 import {useTrackId, useTrackingRoot} from '~/lib/tracking';
 import styles from './TextTable.module.css';
 
@@ -12,6 +15,16 @@ import styles from './TextTable.module.css';
  * Body and Right Body, side by side),
  * an always-open table, then an optional callout note with an orange edge.
  * Page-agnostic.
+ *
+ * Optional extras from sprint-06 hifi_nfpacompliance.html: a `caption` line on
+ * the table, a bold second column, a second note beside the first, and a
+ * footnote under everything.
+ *
+ * A row can name a Shopify product (sprint-06 hifi_monsterhardware.html, "Choose
+ * by flow range"): its photo sits beside the row name, and a "View product"
+ * link closes the row and covers it, so the whole row can be clicked. The photo
+ * and address come live from Shopify through the route loader
+ * (lib/module-products); a product that's gone leaves a plain row.
  *
  * The table rows reuse utilities.comparison-row, as Stats & Comparison does:
  * `feature` is the row name (first column), `planValues` fill the remaining
@@ -32,15 +45,21 @@ import styles from './TextTable.module.css';
  *     rightBody?: string,
  *     firstColumnHeading?: string,
  *     columns?: Array<{id: number, label: string}>,
- *     rows?: Array<{id: number, feature: string, planValues?: Array<{label: string}>}>,
+ *     rows?: Array<{id: number, feature: string, productRef?: string, planValues?: Array<{label: string}>}>,
+ *     caption?: string,
+ *     boldSecondColumn?: boolean | null,
  *     note?: {heading?: string, body?: string} | null,
+ *     secondNote?: {heading?: string, body?: string} | null,
+ *     footnote?: string,
  *     background?: 'white' | 'grey' | null,
  *   },
+ *   products?: Record<string, object>,
  * }} props
  */
-export default function TextTable({data}) {
+export default function TextTable({data, products = {}}) {
   const trackingRoot = useTrackingRoot();
   const trackId = useTrackId();
+  const pathFor = useProductPath();
   // Names the table after the section's heading, so a screen reader listing
   // tables hears "What NFPA 25 requires", not just "table".
   const headingId = useId();
@@ -53,7 +72,11 @@ export default function TextTable({data}) {
     firstColumnHeading,
     columns = [],
     rows = [],
+    caption,
+    boldSecondColumn,
     note,
+    secondNote,
+    footnote,
     background,
   } = data ?? {};
 
@@ -69,12 +92,26 @@ export default function TextTable({data}) {
     .filter((column) => column.length > 0);
 
   const tableColumns = columns.filter((col) => col?.label);
-  const tableRows = rows.filter((row) => row?.feature);
+  const tableRows = rows
+    .filter((row) => row?.feature)
+    .map((row) => ({...row, product: products[productRefFor(row)]}));
+  const hasProducts = tableRows.some((row) => row.product);
   // The shared utilities.note component: Heading on its own line, then the
   // Body, whose links sit inside its sentences. See lib/cms-note.js.
-  const noteHeading = note?.heading?.trim();
-  const noteHtml = noteBodyHtml(note?.body, {trackId});
-  const hasNote = Boolean(noteHeading || noteHtml);
+  const notes = [
+    {key: 'note', source: note, role: (r) => r},
+    // Its own link roles, so two notes' links don't share a tracking id.
+    {key: 'second-note', source: secondNote, role: (r) => `second-${r}`},
+  ]
+    .map(({key, source, role}) => ({
+      key,
+      heading: source?.heading?.trim(),
+      html: noteBodyHtml(source?.body, {trackId: (r) => trackId(role(r))}),
+    }))
+    .filter((n) => n.heading || n.html);
+  const footnoteHtml = noteBodyHtml(footnote, {
+    trackId: (r) => trackId(`foot${r}`),
+  });
 
   return (
     <section
@@ -129,6 +166,9 @@ export default function TextTable({data}) {
               role="table"
               aria-labelledby={headingId}
             >
+              {caption?.trim() ? (
+                <caption className={styles.caption}>{caption}</caption>
+              ) : null}
               <thead role="rowgroup">
                 <tr role="row">
                   {/* An empty corner is a plain cell, not a header with no name. */}
@@ -144,22 +184,74 @@ export default function TextTable({data}) {
                       {col.label}
                     </th>
                   ))}
+                  {hasProducts ? (
+                    <th scope="col" role="columnheader">
+                      <span className="sr-only">Link</span>
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody role="rowgroup">
                 {tableRows.map((row, i) => (
-                  <tr role="row" key={row.id ?? i}>
+                  <tr
+                    role="row"
+                    key={row.id ?? i}
+                    className={row.product ? styles.productRow : undefined}
+                  >
                     <th scope="row" role="rowheader">
-                      {row.feature}
+                      {row.product?.featuredImage ? (
+                        <span className={styles.productName}>
+                          {/* Decorative: the name is right beside it. The null
+                              is needed: Hydrogen swaps an empty alt for the
+                              photo's own. */}
+                          <Image
+                            data={{...row.product.featuredImage, altText: null}}
+                            alt=""
+                            width={64}
+                            height={64}
+                            sizes="64px"
+                            className={styles.productImage}
+                            loading="lazy"
+                          />
+                          {row.feature}
+                        </span>
+                      ) : (
+                        row.feature
+                      )}
                     </th>
                     {/* Indexed off the COLUMNS, so a row with too few values
                         shows an em dash in the gap instead of sliding left.
                         data-label is the phone layout's per-value caption. */}
                     {tableColumns.map((col, c) => (
-                      <td role="cell" key={col.id ?? c} data-label={col.label}>
+                      <td
+                        role="cell"
+                        key={col.id ?? c}
+                        data-label={col.label}
+                        className={
+                          c === 0 && boldSecondColumn ? styles.strong : undefined
+                        }
+                      >
                         {row.planValues?.[c]?.label || '—'}
                       </td>
                     ))}
+                    {hasProducts ? (
+                      <td role="cell" className={styles.linkCell}>
+                        {row.product ? (
+                          <CmsLink
+                            link={{linkUrl: pathFor(row.product.handle)}}
+                            className={styles.productLink}
+                            trackRole={`row-${i + 1}-product`}
+                          >
+                            View product
+                            <span className="sr-only">: {row.feature}</span>
+                            <UiIcon
+                              name="chevron"
+                              className={styles.productLinkIcon}
+                            />
+                          </CmsLink>
+                        ) : null}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -168,18 +260,36 @@ export default function TextTable({data}) {
         ) : null}
         {/* eslint-enable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */}
 
-        {hasNote ? (
-          <div className={styles.note} data-reveal style={{'--reveal-i': 3}}>
-            {noteHeading ? (
-              <p className={styles.noteHeading}>{noteHeading}</p>
-            ) : null}
-            {noteHtml ? (
+        {notes.length > 0 ? (
+          <div className={notes.length > 1 ? styles.notePair : undefined}>
+            {notes.map((n, i) => (
               <div
-                className={`${styles.noteBody} cms-note-body`}
-                dangerouslySetInnerHTML={{__html: noteHtml}}
-              />
-            ) : null}
+                className={styles.note}
+                key={n.key}
+                data-reveal
+                style={{'--reveal-i': i + 3}}
+              >
+                {n.heading ? (
+                  <p className={styles.noteHeading}>{n.heading}</p>
+                ) : null}
+                {n.html ? (
+                  <div
+                    className={`${styles.noteBody} cms-note-body`}
+                    dangerouslySetInnerHTML={{__html: n.html}}
+                  />
+                ) : null}
+              </div>
+            ))}
           </div>
+        ) : null}
+
+        {footnoteHtml ? (
+          <div
+            className={`${styles.footnote} cms-note-body`}
+            data-reveal
+            style={{'--reveal-i': notes.length + 3}}
+            dangerouslySetInnerHTML={{__html: footnoteHtml}}
+          />
         ) : null}
       </div>
     </section>

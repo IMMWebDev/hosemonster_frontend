@@ -32,6 +32,7 @@ const COLUMNS = {two: 2, three: 3, four: 4};
  *       id: number,
  *       icon?: string,
  *       badge?: string,
+ *       eyebrow?: string,
  *       title: string,
  *       description?: string,
  *       link?: object,
@@ -55,7 +56,8 @@ export default function LinkCards({data}) {
     note,
   } = data ?? {};
 
-  if (!heading) return null;
+  // The heading is optional: cards can follow on from the section above.
+  if (!heading && items.length === 0) return null;
 
   // The shared utilities.note component: heading on its own line, then body.
   const noteHeading = note?.heading?.trim();
@@ -85,9 +87,11 @@ export default function LinkCards({data}) {
           </p>
         ) : null}
 
-        <h2 className={styles.heading} data-reveal style={{'--reveal-i': 1}}>
-          {heading}
-        </h2>
+        {heading ? (
+          <h2 className={styles.heading} data-reveal style={{'--reveal-i': 1}}>
+            {heading}
+          </h2>
+        ) : null}
 
         {body ? (
           <p className={styles.body} data-reveal style={{'--reveal-i': 2}}>
@@ -145,7 +149,7 @@ export default function LinkCards({data}) {
  * @param {{item: object, index?: number, linkStyle?: string | null}} props
  */
 function Card({item, index = 0, linkStyle}) {
-  const {icon, badge, title, description, link} = item;
+  const {icon, badge, eyebrow, title, description, link} = item;
 
   /*
    * Does this card actually go anywhere?
@@ -192,6 +196,7 @@ function Card({item, index = 0, linkStyle}) {
           as Card Grid's do. */}
       <div className={styles.cardText}>
         {badge ? <span className={styles.cardBadge}>{badge}</span> : null}
+        {eyebrow ? <span className={styles.cardEyebrow}>{eyebrow}</span> : null}
         <h3 className={styles.cardTitle}>{title}</h3>
         {description ? (
           <span className={styles.cardDescription}>{description}</span>

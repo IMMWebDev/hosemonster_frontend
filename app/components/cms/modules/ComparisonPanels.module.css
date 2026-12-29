@@ -1,0 +1,203 @@
+/*
+ * Comparison Panels module — sprint-06 hifi_monsterhardware.html, "Why a
+ * Pitotless Nozzle® instead of a pitot tube": two panels in one frame, grey
+ * with crosses beside navy with ticks.
+ */
+
+.section {
+  /* Stated: reset.css gives a bare <section> its own padding. */
+  padding-block: var(--container-block);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--container-outer);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-8);
+}
+
+/* Styleguide H2. The line break an editor types is kept, as drawn. */
+.heading {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  white-space: pre-line;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.heading sup,
+.panelHeading sup {
+  font-size: 0.55em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+/* The house link opposite a heading (Text & Table): navy, orange chevron. */
+.headerLink {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text);
+}
+
+.headerLinkIcon {
+  flex: none;
+  color: var(--color-action);
+  transform: rotate(-90deg);
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.headerLink:hover .headerLinkIcon {
+  transform: translateX(3px) rotate(-90deg);
+}
+
+/* ---- panels ---- */
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  margin-top: 28px; /* from the design */
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.panel {
+  background: var(--color-surface-alt);
+}
+
+.recommended {
+  background: var(--brand-navy);
+  --color-focus-ring: var(--color-text-inverse);
+
+  /* The 3D model's hint and button, on navy. */
+  --viewer-ink: var(--color-text-on-navy);
+  --viewer-ink-hover: var(--color-text-inverse);
+}
+
+/* The 3D model's frame: a picture's shape, so either lines up with either. */
+.media {
+  aspect-ratio: 4 / 3;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3; /* from the design */
+  object-fit: cover;
+}
+
+.text {
+  padding: var(--space-8) var(--space-10) var(--space-10); /* as drawn */
+}
+
+/* Styleguide H3. Every property set: a bare h3 is the orange eyebrow. */
+.panelHeading {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: 0 0 var(--space-6);
+}
+
+.points {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0; /* reset.css spaces every <li> */
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px; /* from the design */
+  height: 28px;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+}
+
+.recommended .mark {
+  background: var(--color-action);
+  color: var(--color-action-text);
+}
+
+.pointTitle {
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: var(--weight-bold);
+  line-height: 28px; /* level with the mark */
+  color: var(--color-text);
+  margin: 0;
+}
+
+.pointBody {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.recommended .panelHeading,
+.recommended .pointTitle {
+  color: var(--color-text-inverse);
+}
+
+.recommended .pointBody {
+  color: var(--color-text-on-navy);
+}
+
+/* ---- responsive ---- */
+
+@media (max-width: 899px) {
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 499px) {
+  .text {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .point {
+    gap: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headerLinkIcon {
+    transition: none;
+  }
+}

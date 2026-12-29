@@ -311,6 +311,41 @@ export function faqJsonLd(items) {
 }
 
 /**
+ * A glossary as a DefinedTermSet: each term with its definition as plain text.
+ * A term that only points to another ("See Main Flushing") has none, so it's
+ * left out.
+ *
+ * @param {{
+ *   name: string,
+ *   terms: Array<{term?: string, abbreviation?: string, definition?: string, formula?: string}>,
+ * }} glossary
+ */
+export function glossaryJsonLd({name, terms}) {
+  const defined = (terms ?? [])
+    .map((t) => ({
+      name: t?.term?.trim(),
+      alternateName: t?.abbreviation?.trim(),
+      description: [htmlToText(t?.definition), t?.formula?.trim()]
+        .filter(Boolean)
+        .join(' '),
+    }))
+    .filter((t) => t.name && t.description)
+    .map(({name: term, alternateName, description}) => ({
+      '@type': 'DefinedTerm',
+      name: term,
+      ...(alternateName ? {alternateName} : {}),
+      description,
+    }));
+  if (defined.length === 0) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    name,
+    hasDefinedTerm: defined,
+  };
+}
+
+/**
  * VideoObjects for YouTube videos. Each needs a name, a thumbnail and an
  * upload date (the Video's Upload Date, else the day it was published here);
  * a video missing one is left out.

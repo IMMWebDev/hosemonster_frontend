@@ -1,6 +1,7 @@
 import {useLocation} from 'react-router';
 import {MODULE_REGISTRY} from '~/components/cms/registry';
 import {
+  moduleAnchors,
   moduleTrackingIds,
   pageKeyFromPath,
   TrackingScope,
@@ -29,6 +30,8 @@ import {
  *   search?: object,
  *   blogPosts?: object | null,
  *   videoLibrary?: object | null,
+ *   downloadLibrary?: object | null,
+ *   glossary?: Array<object> | null,
  * }} props
  */
 export default function BlockManager({
@@ -42,11 +45,14 @@ export default function BlockManager({
   search,
   blogPosts,
   videoLibrary,
+  downloadLibrary,
+  glossary,
 }) {
   const {pathname} = useLocation();
   if (!blocks || blocks.length === 0) return null;
 
   const trackingIds = moduleTrackingIds(blocks, pageKeyFromPath(pathname));
+  const anchors = moduleAnchors(blocks, trackingIds);
 
   return (
     <>
@@ -87,6 +93,15 @@ export default function BlockManager({
               /* Every video, grouped, for module.video-library — fetched by
                the route loader (app/lib/videos.js). */
               videoLibrary={videoLibrary}
+              /* Every download, grouped, for module.download-library — fetched
+               by the route loader (app/lib/downloads.js). */
+              downloadLibrary={downloadLibrary}
+              /* Every glossary term, by letter, for module.glossary — fetched
+               by the route loader (app/lib/glossary.js). */
+              glossary={glossary}
+              /* Where a link to each module points, for module.jump-bar — it
+               only links to sections that are on the page. */
+              anchors={anchors}
             />
           </TrackingScope>
         );

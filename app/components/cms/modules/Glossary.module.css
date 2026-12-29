@@ -1,0 +1,359 @@
+/*
+ * Glossary module — sprint-06 hifi_flowtestingterminology.html: a bar of
+ * letters that stays at the top of the screen, over the terms grouped by
+ * letter.
+ */
+
+.section {
+  /* The bar's height, for what it covers further down. Its label (17), gap,
+   * letters, padding and rule. */
+  --bar-h: 97px;
+
+  /* Stated: reset.css gives a bare <section> its own padding. None at the
+   * top: the bar has its own, and the section above ends on its padding. */
+  padding-block: 0 var(--container-block);
+
+  /* Full-bleed, so the bar covers the page edge to edge as it scrolls under;
+   * .inner adds the gutter back. */
+  margin-inline: calc(-1 * var(--main-gutter));
+  width: calc(100% + 2 * var(--main-gutter));
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--container-outer-bleed);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter-bleed);
+}
+
+/* ---- jump to letter ---- */
+
+/*
+ * Sticky below the site nav while the nav is on screen, and up into its space
+ * when it slides away, in step with it — as the Jump Bar
+ * (JumpBar.module.css). --header-nav-h is the nav's measured height.
+ */
+.bar {
+  position: sticky;
+  top: var(--header-nav-h, 81px);
+  z-index: 5; /* over the terms, under the site header and its menus (10) */
+  box-sizing: border-box;
+  height: var(--bar-h);
+  padding-block: var(--space-4);
+  background: var(--color-surface);
+  transition: top var(--duration-slide) var(--ease-default);
+}
+
+/* The rule under the letters, inset to the content as drawn. */
+.bar::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  width: calc(100% - 2 * var(--container-gutter-bleed));
+  max-width: calc(
+    var(--container-outer-bleed) - 2 * var(--container-gutter-bleed)
+  );
+  height: var(--border-width-thick);
+  margin-inline: auto;
+  background: var(--color-border);
+}
+
+:global(html:has([data-site-header][data-hidden]:not(:focus-within))) .bar {
+  top: 0;
+}
+
+/* The Video Library's filter label: Detail, bold caps, untracked. */
+.barLabel {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: 17px;
+  text-transform: uppercase;
+  color: var(--color-text-soft);
+  margin: 0 0 10px; /* exact value from the design */
+}
+
+/* Scrolls sideways where the alphabet doesn't fit; .inner's gutter is moved
+ * inside so the letters run to the screen's edge. */
+.letters {
+  display: flex;
+  gap: 6px; /* from the design */
+  margin: 0 calc(-1 * var(--container-gutter-bleed));
+  padding: 0 var(--container-gutter-bleed);
+  overflow-x: auto;
+  scroll-padding-inline: var(--container-gutter-bleed);
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.letters::-webkit-scrollbar {
+  display: none;
+}
+
+.letterItem {
+  flex: none;
+  margin: 0; /* reset.css spaces every <li> */
+}
+
+.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px; /* from the design */
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-control) var(--ease-default),
+    color var(--duration-control) var(--ease-default);
+}
+
+/* Two classes, to outrank reset.css's a:hover:not(.btn). */
+.letterItem a.letter:hover {
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+  text-decoration: none;
+}
+
+/* Inside the letter: .letters clips anything drawn outside it. */
+.letter:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Greyed as drawn: nothing to read or press. */
+.noTerms .letter {
+  background: none;
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+/* ---- terms ---- */
+
+.heading {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: var(--space-6) 0 28px; /* exact values from the design */
+}
+
+.group {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr); /* from the design */
+  gap: var(--space-6);
+  padding-block: var(--space-8);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+/* The last group closes on the section's own padding. */
+.group:last-child {
+  padding-bottom: 0;
+}
+
+/* Every property set: a bare h3 is the tracked eyebrow in reset.css. */
+.groupLetter {
+  font-family: var(--font-display);
+  font-size: 3rem; /* 48px, from the design */
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-normal);
+  text-transform: uppercase;
+  color: var(--color-action); /* legal as text at this size */
+  margin: 0;
+}
+
+.terms {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.term {
+  max-width: 80ch;
+}
+
+/* Where a jump lands: under the bar, and the site nav while it's showing. */
+.group {
+  scroll-margin-top: calc(var(--header-nav-h, 81px) + var(--bar-h));
+}
+
+.term,
+.definition a {
+  scroll-margin-top: calc(
+    var(--header-nav-h, 81px) + var(--bar-h) + var(--space-5)
+  );
+}
+
+:global(html:has([data-site-header][data-hidden]:not(:focus-within))) .group {
+  scroll-margin-top: var(--bar-h);
+}
+
+:global(html:has([data-site-header][data-hidden]:not(:focus-within))) .term {
+  scroll-margin-top: calc(var(--bar-h) + var(--space-5));
+}
+
+.name {
+  margin: 0 0 var(--space-2);
+}
+
+.nameText {
+  font-family: var(--font-display);
+  font-size: 1.0625rem; /* 17px, from the design */
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.abbreviation {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-soft);
+}
+
+.definition {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.copy {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-body);
+  text-wrap: pretty;
+  margin: 0;
+}
+
+.formula {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* The site's in-sentence link: dark orange, bold (.cms-note-body a). */
+.see {
+  font-weight: var(--weight-bold);
+  color: var(--color-text-link);
+}
+
+/* The site's arrow link (Text & Note, Text & Media). */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* from the design */
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body);
+  color: var(--color-text-link);
+}
+
+/* The icon points down; turned to point right, and it nudges on hover. */
+.linkIcon {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform var(--duration-fast) var(--ease-default);
+}
+
+.link:hover .linkIcon {
+  transform: translateX(4px) rotate(-90deg);
+}
+
+.see:focus-visible,
+.link:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---- responsive ---- */
+
+/* The alphabet doesn't fit one row here, so it takes two, as the design
+ * wraps it. */
+@media (min-width: 700px) and (max-width: 1149px) {
+  .section {
+    --bar-h: 139px;
+  }
+
+  .letters {
+    flex-wrap: wrap;
+  }
+}
+
+/*
+ * Phones: the bar is one row — its label stays for screen readers through the
+ * nav's name — with 44px letters, and only the ones that lead somewhere, so
+ * there's less to scroll past. The big letter goes over its terms.
+ */
+@media (max-width: 699px) {
+  .section {
+    --bar-h: 66px;
+  }
+
+  .bar {
+    padding-block: 10px;
+  }
+
+  .barLabel,
+  .noTerms {
+    display: none;
+  }
+
+  .letter {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* The row fades out at the screen's edge, so it reads as going on even
+   * where a letter happens to end right there. It runs past the edge by
+   * <main>'s gutter; the padding lets the last letter clear the fade. */
+  .letters {
+    padding-right: 72px;
+    mask-image: linear-gradient(
+      to left,
+      transparent var(--main-gutter),
+      #000 calc(var(--main-gutter) + 48px)
+    );
+  }
+
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding-block: var(--space-6);
+  }
+
+  .groupLetter {
+    font-size: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .letter,
+  .linkIcon {
+    transition: none;
+  }
+}

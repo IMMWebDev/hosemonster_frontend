@@ -24,9 +24,22 @@ const ICONS = {
       <path d="M9 16h6"/>
     </>
   ),
+  article: (
+    <>
+      <path d="M4 5h16v14H4z"/>
+      <path d="M7 9h6M7 12.5h10M7 16h10"/>
+    </>
+  ),
   bolt: (
     <>
       <path d="M13 3L5 14h6l-1 7 8-11h-6z"/>
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/>
+      <path d="M19 18v3H6.5"/>
+      <path d="M8.5 8h7M8.5 11.5h4.5"/>
     </>
   ),
   building: (
@@ -140,6 +153,14 @@ const ICONS = {
       <path d="M9.5 21v-6h5v6"/>
     </>
   ),
+  hose: (
+    <>
+      <path d="M4 20c0-7 4.5-11 10-11"/>
+      <path d="M14 9h6"/>
+      <path d="M20 6v6"/>
+      <path d="M4 20h4"/>
+    </>
+  ),
   leaf: (
     <>
       <path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/>
@@ -180,6 +201,13 @@ const ICONS = {
     <>
       <path d="M4 15h4l2-6h6l2 6h4"/>
       <path d="M9 9V5h4v4"/>
+    </>
+  ),
+  report: (
+    <>
+      <path d="M6 3h9l3 3v15H6z"/>
+      <path d="M15 3v3h3"/>
+      <path d="M9 17.5v-4M12 17.5V10M15 17.5V15"/>
     </>
   ),
   residual: (

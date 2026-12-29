@@ -87,6 +87,11 @@
   margin-top: var(--space-8);
 }
 
+/* No heading or copy above: the section's own padding is the gap. */
+.grid:first-child {
+  margin-top: 0;
+}
+
 .card {
   display: flex;
   align-items: center;
@@ -192,6 +197,20 @@
   letter-spacing: var(--tracking-normal);
   text-transform: uppercase;
   color: var(--color-text-inverse);
+}
+
+/*
+ * The card's category (sprint-06 hifi_resourceshub.html: "Calculator",
+ * "Guide"). Detail size like the badge, and untracked for the same reason; the
+ * darker orange, because the brand orange is too light for text this small.
+ */
+.cardEyebrow {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-card-title);
+  text-transform: uppercase;
+  color: var(--color-text-link);
 }
 
 /* Styleguide "Card title" — the same as Document Cards' and every other
@@ -400,9 +419,31 @@
   line-height: 1.2;
 }
 
+/* Restated: .stacked .card's tighter padding would win otherwise. The badge
+ * below is placed from the same number. */
+.stacked .withArrow {
+  --card-pad: var(--space-8); /* 32px, from the design */
+  padding: var(--card-pad);
+}
+
 .stacked .withArrow .cardTitle {
   font-size: var(--text-h3);
   line-height: var(--leading-h3);
+}
+
+/*
+ * Stacked arrow cards: the badge leaves the copy for the card's top-right
+ * corner, level with the icon tile (sprint-06 hifi_resourceshub.html). Only
+ * beside a tile; without one it would land on the title.
+ */
+.stacked .withArrow .iconTile + .cardText .cardBadge {
+  position: absolute;
+  top: calc(var(--card-pad) + 32px); /* the tile's middle: padding + half of it */
+  right: var(--card-pad);
+  translate: 0 -50%;
+  margin: 0;
+  padding: 6px var(--space-3); /* from the design */
+  border-radius: var(--radius-pill);
 }
 
 /* The arrow link: dark orange bold, pushed to the foot of the copy. */
@@ -519,6 +560,10 @@
 @media (max-width: 499px) {
   .stacked .withButton {
     padding: 24px 22px;
+  }
+
+  .stacked .withArrow {
+    --card-pad: var(--space-6);
   }
 
   .cardButton {

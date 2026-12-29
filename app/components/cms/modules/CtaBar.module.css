@@ -19,6 +19,12 @@
   padding-block: var(--container-block);
 }
 
+/* Two bars in a row (sprint-06 hifi_nfpacompliance.html) share one gap: both
+ * bands are white, so two would read as a hole in the page. */
+.section + .section {
+  padding-top: 0;
+}
+
 .inner {
   width: 100%;
   max-width: var(--container-outer);
@@ -137,9 +143,12 @@
   position: relative;
   z-index: 2;
   display: flex;
+  /* The buttons drop under the copy when there isn't room for both: two long
+   * labels on a tablet would otherwise squeeze it to a word a line. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
+  gap: var(--space-6) var(--space-8);
   padding: 38px 42px; /* exact values from the design */
 }
 
@@ -147,6 +156,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  flex: 1 1 320px; /* the least it keeps beside the buttons */
   min-width: 0; /* lets the copy wrap instead of pushing the button off */
 }
 
@@ -203,6 +213,23 @@
   margin: 0;
 }
 
+/* The optional bold line between the heading and the copy — sprint-06
+ * hifi_nfpacompliance.html, "NFPA writes standards. It doesn't enforce them." */
+.leadIn {
+  font-family: var(--font-body);
+  font-size: 1.125rem; /* 18px, from the design */
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-inverse);
+  margin: var(--space-1) 0 0;
+}
+
+/* No buttons: a statement rather than a prompt, across the bar — but short
+ * of its full width, where the lines would be too long to follow. */
+.wide .body {
+  max-width: 1080px; /* as wide as the design's copy runs */
+}
+
 /*
  * Optional bullets under the copy — the dechlorination "Learn when it's
  * required" bar: 6px dots, the body's size and colour, 8px apart and 14px
@@ -255,10 +282,52 @@
 /* A row, because there can be two. `flex: 0 0 auto` keeps the buttons at their
  * own width and lets the copy column absorb the rest. */
 .action {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3); /* 12px in the design */
+}
+
+/*
+ * Buttons under the copy, both in the left half — sprint-06
+ * hifi_monsterhardware.html, "The same hardware, with the software on top". The
+ * scrim is that comp's: near solid under the copy, clear past the middle.
+ */
+.below {
+  --below-fill: #0f1f2c; /* from the design */
+}
+
+/* The darker end of red's own gradient. */
+.red.below {
+  --below-fill: color-mix(in srgb, var(--color-action) 80%, #000);
+}
+
+.below .content {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-6);
+  max-width: 50%;
+  min-height: 340px;
+  padding-block: var(--space-12);
+}
+
+.below .copy {
+  flex: none; /* the row layout's 320px would be a height here */
+}
+
+.below .backgroundImage {
+  object-position: right center;
+}
+
+.below .scrim {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--below-fill) 97%, transparent) 0%,
+    color-mix(in srgb, var(--below-fill) 90%, transparent) 34%,
+    color-mix(in srgb, var(--below-fill) 55%, transparent) 50%,
+    transparent 66%
+  );
 }
 
 /* On a bar with a photo the buttons sit past the scrim, on the bare picture.
@@ -296,6 +365,40 @@
   }
 }
 
+/* The left half is too narrow for the copy here: it takes the full width at
+ * the top, over solid navy, and the photo shows under it. */
+@media (max-width: 1099px) {
+  .below .content {
+    justify-content: flex-start;
+    max-width: none;
+    min-height: 0;
+    padding-bottom: clamp(240px, 42vw, 360px);
+  }
+
+  /* 14px past the bottom edge for the parallax's drift (see .background), and
+   * its top always above where the scrim turns solid, so no edge shows. */
+  .below .background {
+    inset: auto 0 -14px;
+    height: clamp(300px, 50vw, 430px);
+  }
+
+  .below .backgroundImage {
+    object-position: 70% center;
+  }
+
+  .below .scrim {
+    background: linear-gradient(
+      to top,
+      transparent clamp(160px, 30vw, 270px),
+      var(--below-fill) clamp(270px, 46vw, 400px)
+    );
+  }
+
+  .below {
+    background: var(--below-fill);
+  }
+}
+
 /* mdTablet — side by side leaves the copy too narrow, so it stacks and the
  * button goes full width rather than floating alone on a line. */
 @media (max-width: 699px) {
@@ -306,11 +409,24 @@
     padding: var(--space-6);
   }
 
+  /* Stacked, the 320px above would be a height. */
+  .copy {
+    flex: none;
+  }
+
   .action {
     display: flex;
   }
 
   .action > * {
     flex: 1 1 auto;
+  }
+
+  /* A long label wraps inside the button instead of running past the edge.
+   * Two classes, to outrank the global .btn's nowrap whatever the load order. */
+  .content .action > * {
+    min-width: 0;
+    padding-inline: var(--space-5);
+    white-space: normal;
   }
 }

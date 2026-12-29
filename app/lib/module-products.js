@@ -18,6 +18,12 @@
  * a product (utilities.list-link's productRef): only its name and URL are
  * read, so those refs ride along with the cards' and use the card fragment.
  *
+ * `module.equipment-cards` lists links the same way. `module.text-table` rows
+ * can name a product, for its photo and URL.
+ *
+ * `module.kit-finder` links each size to a product, opened on a variant picked
+ * by SKU, so it needs the variants and shares the builder's fragment too.
+ *
  * A Product Cards module can instead name a COLLECTION: its first N products,
  * in the chosen order, land in the same map under `collectionSourceFor(...)`
  * `.key` as a list.
@@ -26,10 +32,20 @@
 const PRODUCT_CARD_MODULE = 'module.product-cards';
 const BUNDLE_BUILDER_MODULE = 'module.bundle-builder';
 const FEATURED_PRODUCT_MODULE = 'module.featured-product';
-const NUMBERED_LINK_CARDS_MODULE = 'module.numbered-link-cards';
+const KIT_FINDER_MODULE = 'module.kit-finder';
+const TEXT_TABLE_MODULE = 'module.text-table';
+
+/** Modules whose cards hold lists of links that can be products. */
+const LINK_LIST_MODULES = [
+  'module.numbered-link-cards',
+  'module.equipment-cards',
+];
 
 /** Featured products per page. One is the design; this is headroom. */
 const MAX_FEATURED_REFS = 6;
+
+/** Kit Finder products per page. Its sizes are usually variants of one or two. */
+const MAX_KIT_FINDER_REFS = 12;
 
 /**
  * A builder references ~15-20 products; this is headroom, not a target. It is
@@ -229,6 +245,24 @@ export function collectFeaturedRefs(modules) {
 }
 
 /**
+ * Every product a Kit Finder on the page links to, deduped.
+ *
+ * @param {Array<object>} [modules]
+ * @returns {string[]}
+ */
+export function collectKitFinderRefs(modules) {
+  const refs = [];
+  for (const module of modules ?? []) {
+    if (module?.__component !== KIT_FINDER_MODULE) continue;
+    for (const size of module.sizes ?? []) {
+      const ref = productRefFor(size);
+      if (ref && !refs.includes(ref)) refs.push(ref);
+    }
+  }
+  return refs.slice(0, MAX_KIT_FINDER_REFS);
+}
+
+/**
  * The raw product reference for one card, as typed into the CMS.
  *
  * The field accepts EITHER form, because the two are convenient in different
@@ -262,10 +296,14 @@ export function collectProductRefs(modules) {
   };
 
   for (const module of modules ?? []) {
-    if (module?.__component === NUMBERED_LINK_CARDS_MODULE) {
+    if (LINK_LIST_MODULES.includes(module?.__component)) {
       for (const card of module.cards ?? []) {
         for (const link of card?.links ?? []) add(link);
       }
+      continue;
+    }
+    if (module?.__component === TEXT_TABLE_MODULE) {
+      for (const row of module.rows ?? []) add(row);
       continue;
     }
     if (module?.__component !== PRODUCT_CARD_MODULE) continue;
@@ -309,10 +347,14 @@ export function collectProductRefs(modules) {
  * @returns {Promise<Record<string, object>>}
  */
 export async function getModuleProducts({storefront, modules}) {
-  // Builder and Featured Product refs both need variants and stock, so they
+  // Builder, Featured Product and Kit Finder refs all need variants, so they
   // share the larger fragment.
   const builderRefs = [
-    ...new Set([...collectBuilderRefs(modules), ...collectFeaturedRefs(modules)]),
+    ...new Set([
+      ...collectBuilderRefs(modules),
+      ...collectFeaturedRefs(modules),
+      ...collectKitFinderRefs(modules),
+    ]),
   ];
   // A ref used by both a card and a builder is fetched once, with the larger
   // fragment — it is a superset, so the card still gets what it reads.

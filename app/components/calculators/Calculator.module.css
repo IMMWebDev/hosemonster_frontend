@@ -1,0 +1,484 @@
+/*
+ * Shared by the calculator modules: the form card, the navy results card and
+ * the full-width chart card under them (sprint-06
+ * hifi_hydrantflowcalculator.html; the pump test calculator is drawn the same).
+ */
+
+.section {
+  /* Shared section rhythm. Must be stated: reset.css gives a bare <section>
+   * its own `padding: 2rem 0` above 768px. */
+  padding-block: var(--container-block);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--container-outer);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+}
+
+.heading {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: 0 0 var(--space-7);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6); /* 24px in the design */
+}
+
+/* ---- form ---- */
+
+/* `.columns .form`: reset.css caps a bare <form> at 400px above 768px. */
+.columns .form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: none;
+  padding: var(--space-8);
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px; /* from the design */
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text);
+}
+
+.required {
+  color: var(--color-text-link);
+}
+
+/* Muted ink for the border, not the comp's card grey: a field's edge needs
+ * 3:1 against the page. */
+.field .input,
+.field .select {
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  padding-block: 0;
+  padding-left: var(--space-4);
+  border: var(--border-width-thick) solid var(--color-text-muted);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface); /* not the shorthand: see reset.css's select arrow */
+  font-family: var(--font-body);
+  font-size: 1.125rem; /* 18px in the design */
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+}
+
+/* A select's right padding, arrow included, comes from reset.css. */
+.field .input {
+  padding-right: var(--space-4);
+}
+
+.field .select {
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+/* "Select": nothing picked yet, so it reads like a placeholder. */
+.field .select:invalid {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+}
+
+.field .select option {
+  color: var(--color-text);
+}
+
+.field .input::placeholder {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.field .input:focus-visible,
+.field .select:focus-visible {
+  outline: var(--border-width-thick) solid var(--color-action);
+  outline-offset: 2px;
+}
+
+.field .input[aria-invalid='true'],
+.field .select[aria-invalid='true'] {
+  border-color: var(--color-text-link);
+}
+
+.hint,
+.error,
+.formNote {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.error {
+  font-weight: var(--weight-bold);
+  color: var(--color-text-link);
+}
+
+/* About the whole setup, under the button. Empty until there's one. */
+.formError {
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-link);
+  margin: 0;
+}
+
+.formError:empty {
+  display: none;
+}
+
+/*
+ * Fields two across. Each takes three rows of the grid (label, input, note)
+ * and shares them with its neighbour, so the inputs in a row line up however
+ * many lines each label runs to.
+ */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.fields .field {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 6px;
+}
+
+.fields .label {
+  align-self: end;
+}
+
+/* Card titles: "The tool", "Result". */
+.cardHeading {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h3);
+  text-transform: uppercase;
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* ---- results ---- */
+
+.results {
+  /* White focus rings: orange is 2.95:1 on navy. */
+  --color-focus-ring: var(--color-text-inverse);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-10); /* 40px in the design */
+  min-width: 0;
+  padding: var(--space-10);
+  border-radius: var(--radius-md);
+  /* The comp's wash: deep navy in the top corner, easing to the brand navy. */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--brand-navy) 25%, var(--deep-navy-ink)) 0%,
+    var(--brand-navy) 100%
+  );
+}
+
+.results dl {
+  margin: 0;
+}
+
+.results dt {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+  text-transform: uppercase;
+  color: var(--color-text-on-navy);
+}
+
+.results dd {
+  margin: 0;
+}
+
+/* The headline number. Brand orange clears 3:1 for text this size on the dark
+ * end of the wash. */
+.headline {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 7vw, 6rem); /* 56 → 96px */
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-action);
+}
+
+.results .headline {
+  margin-top: var(--space-3);
+}
+
+.results .tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-width) solid rgb(255 255 255 / 14%);
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 6%);
+}
+
+.tileValue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: 40px;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-text-inverse);
+}
+
+/* A word rather than a figure: "Light Blue". */
+.tileWord {
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.swatch {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: var(--border-width-thick) solid var(--color-text-inverse);
+  border-radius: var(--radius-pill);
+  /* Forced colors would paint it out; the color is the content. */
+  forced-color-adjust: none;
+}
+
+/* "Low" beside a small pressure drop. */
+.flag {
+  padding: 2px var(--space-2);
+  border: var(--border-width) solid var(--color-text-inverse);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  line-height: var(--leading-card-title);
+  text-transform: uppercase;
+}
+
+.resultsFoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.resultNote {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid rgb(255 255 255 / 16%);
+  font-family: var(--font-body);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body-sm);
+  color: var(--color-text-on-navy);
+  margin: 0;
+}
+
+/* The right-hand column when it holds more than the results card. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* Two figures instead of a headline and tiles (the pump calculator). Two
+ * classes, so the gap holds through .results' breakpoints below. */
+.results.compact {
+  gap: var(--space-5);
+}
+
+.compact {
+  padding: var(--space-8);
+}
+
+.results .cardHeading {
+  color: var(--color-text-inverse);
+}
+
+.results .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid rgb(255 255 255 / 16%);
+}
+
+.results .figure {
+  margin-block: var(--space-2);
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 5vw, 4.5rem); /* 48 → 72px in the design */
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  color: var(--color-text-inverse);
+}
+
+.resultText {
+  font-family: var(--font-body);
+  font-size: var(--text-detail);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-on-navy);
+  margin: 0;
+}
+
+.copy {
+  align-self: flex-start;
+}
+
+/* The red card under the results: CTA Bar's fill, in a column's width. */
+.promo {
+  --color-focus-ring: var(--color-text-inverse);
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-8);
+  border-radius: var(--radius-md);
+  background-color: var(--color-action);
+  background-image:
+    linear-gradient(0deg, rgb(0 0 0 / 20%), rgb(0 0 0 / 0%)),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-action) 80%, #000) 0%,
+      var(--color-action) 55%
+    );
+}
+
+.promoHeading {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 2.4vw, 1.75rem); /* 22 → 28px in the design */
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+  text-transform: uppercase;
+  color: var(--color-text-inverse);
+  margin: 0;
+}
+
+.promoBody {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+  color: var(--color-text-inverse);
+  margin: 0;
+}
+
+/* ---- chart ---- */
+
+.chartCard {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-6);
+  border: var(--border-width-thick) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* RESPONSIVE — house breakpoints (app/styles/layout.css) */
+
+/* tablet — the results go under the form. */
+@media (max-width: 1099px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results {
+    gap: var(--space-8);
+    padding: var(--space-8);
+  }
+}
+
+/* mdTablet — three tiles across are too narrow for "Light Blue", so each
+ * becomes a row: name left, value right. */
+@media (max-width: 699px) {
+  .columns .form,
+  .results,
+  .promo {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .copy,
+  .promoButton {
+    align-self: stretch;
+  }
+
+  /* The line count is two digits at most, so the flow gets the room; it still
+   * has to shrink for "1,500" on the narrowest phones. */
+  .results .pair {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-4);
+  }
+
+  .results .figure {
+    font-size: clamp(2.25rem, 12vw, 3rem);
+  }
+
+  .results .tiles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .tile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .tileValue {
+    justify-content: flex-end;
+    font-size: 1.5rem;
+  }
+
+  .tileWord {
+    font-size: var(--text-body);
+  }
+
+  .chartCard {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+/* Phones: one field per row. */
+@media (max-width: 599px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
