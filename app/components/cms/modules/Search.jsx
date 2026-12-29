@@ -399,7 +399,7 @@ export default function Search({data, search, baseUrl}) {
                   }}
                   data-track-id={trackId('clear-filters-empty')}
                 >
-                  Clear filters
+                  Clear Filters
                 </button>
               ) : (
                 <>
@@ -522,7 +522,7 @@ function Suggestions({nothingFound, categories}) {
             className={styles.helpLink}
             data-track-id={trackId('contact')}
           >
-            Contact us
+            Contact Us
           </Link>
         </p>
       </div>

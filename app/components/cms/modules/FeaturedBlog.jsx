@@ -98,7 +98,7 @@ export default function FeaturedBlog({data, baseUrl}) {
               </p>
             ) : null}
             <span className={styles.cta}>
-              {ctaLabel || 'Read the post'}
+              {ctaLabel || 'Read the Post'}
               <svg
                 className={styles.chevron}
                 width="6"

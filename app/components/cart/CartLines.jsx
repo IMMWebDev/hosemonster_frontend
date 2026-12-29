@@ -176,12 +176,12 @@ function BundleGroup({bundle, position, lineProps, addedId}) {
               className={styles.textButton}
               disabled={removable.length === 0 || fetcher.state !== 'idle'}
               data-track-id={trackId(`bundle-${position}-remove`)}
-              // Starts with the visible words, so "Remove bundle" spoken
+              // Starts with the visible words, so "Remove Bundle" spoken
               // aloud activates it (WCAG 2.5.3).
-              aria-label={`Remove bundle: ${bundle.label}`}
+              aria-label={`Remove Bundle: ${bundle.label}`}
             >
               <UiIcon name="trash" />
-              Remove bundle
+              Remove Bundle
             </button>
           )}
         </CartForm>

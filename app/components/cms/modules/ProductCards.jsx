@@ -74,7 +74,7 @@ export default function ProductCards({data, products = {}}) {
   const viewAll = viewAllLink?.linkText
     ? viewAllLink
     : source && data.collection?.path
-      ? {linkText: 'View all', collectionLink: data.collection}
+      ? {linkText: 'View All', collectionLink: data.collection}
       : null;
   /*
    * That generated "View all" says nothing out of context (a links list, voice

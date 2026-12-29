@@ -355,7 +355,7 @@ function BuyBox({product, selectedVariant, productOptions, intro = ''}) {
                     data-track-id={trackId('add-to-cart')}
                     onClick={() => open('cart')}
                   >
-                    {fetcher.state !== 'idle' ? 'Adding…' : 'Add to cart'}
+                    {fetcher.state !== 'idle' ? 'Adding…' : 'Add to Cart'}
                   </button>
                 )}
               </CartForm>
@@ -389,7 +389,7 @@ function BuyBox({product, selectedVariant, productOptions, intro = ''}) {
               className={`btn btn--secondary ${styles.orderButton}`}
               data-track-id={trackId('contact-to-order')}
             >
-              Contact us to order
+              Contact Us to Order
             </Link>
             {phone ? (
               <p className={styles.orderPhone}>

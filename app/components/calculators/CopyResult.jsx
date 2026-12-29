@@ -28,7 +28,7 @@ export default function CopyResult({
       setMessage('Copied');
     } catch {
       // Blocked by the browser, or an insecure page: nothing was copied.
-      setMessage('Couldn’t copy');
+      setMessage('Couldn’t Copy');
     }
   };
 

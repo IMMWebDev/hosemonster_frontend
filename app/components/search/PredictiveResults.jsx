@@ -213,7 +213,7 @@ function ResultsBody({
             data-qs-item
             data-track-id={trackId('contact')}
           >
-            Contact us
+            Contact Us
           </Link>
         </p>
       </div>
@@ -287,7 +287,7 @@ function ResultsBody({
               data-qs-item
               data-track-id={trackId('view-all')}
             >
-              View all {total} {total === 1 ? 'result' : 'results'}
+              View All {total} {total === 1 ? 'Result' : 'Results'}
             </Link>
           ) : null}
         </div>

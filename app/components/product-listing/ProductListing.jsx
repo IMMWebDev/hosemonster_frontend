@@ -175,7 +175,7 @@ export function FilterRail({facets, searchParams, onChange}) {
           disabled={!hasActiveFilters}
           data-track-id={trackId('clear-filters')}
         >
-          Clear all
+          Clear All
         </button>
       </div>
 
@@ -402,7 +402,7 @@ export function ActiveFilters({
           }}
           data-track-id={trackId('clear-filters-chips')}
         >
-          Clear all
+          Clear All
         </button>
       ) : null}
     </div>
@@ -559,7 +559,7 @@ export function ProductCard({product, href: hrefOverride, loading}) {
             data-track-id={trackId(`${trackRole}-view`)}
           >
             {/* Named, so a links list isn't twelve identical "View product"s. */}
-            View product<span className="sr-only"> {product.title}</span>
+            View Product<span className="sr-only"> {product.title}</span>
           </Link>
         </div>
       </div>

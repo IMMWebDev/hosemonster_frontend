@@ -117,7 +117,7 @@ export function CartTotals({cart, layout, onContinue}) {
             }}
           >
             <UiIcon name="lock" />
-            {checkoutWanted ? 'Updating cart…' : 'Check out'}
+            {checkoutWanted ? 'Updating Cart…' : 'Check Out'}
           </a>
         ) : null}
         {/* Close is how you keep shopping; the page is the other way out. */}
@@ -129,7 +129,7 @@ export function CartTotals({cart, layout, onContinue}) {
               onClick={onContinue}
               data-track-id={trackId('view-cart')}
             >
-              View cart
+              View Cart
             </Link>
           </div>
         ) : null}
@@ -200,7 +200,7 @@ export function CartNote({cart}) {
         data-track-id={trackId('note-toggle')}
         onClick={() => setOpen((current) => !current)}
       >
-        <span>Order notes (optional)</span>
+        <span>Order Notes (Optional)</span>
         <UiIcon name="chevron" className={styles.disclosureIcon} />
       </button>
       <div id={panelId} className={styles.notePanel}>
@@ -233,7 +233,7 @@ export function CartNote({cart}) {
                   ? 'Saving…'
                   : savedAt
                     ? 'Saved'
-                    : 'Save note'}
+                    : 'Save Note'}
               </button>
             </div>
           </CartForm>

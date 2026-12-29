@@ -203,7 +203,7 @@
   font-size: var(--text-button);
   font-weight: var(--weight-bold);
   line-height: var(--leading-button);
-  /* Sentence case, as the styleguide button (and .btn) sets it. */
+  /* No transform, as the styleguide button (and .btn) sets it. */
   text-transform: none;
   color: var(--color-text-inverse);
   background: var(--color-action);

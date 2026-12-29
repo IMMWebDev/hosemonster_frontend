@@ -44,7 +44,7 @@ export function PageLayout({
         onClick={skipToMain}
         data-track-id="layout__skip-link"
       >
-        Skip to main content
+        Skip to Main Content
       </a>
       <CartDrawer />
       <QuickSearch />

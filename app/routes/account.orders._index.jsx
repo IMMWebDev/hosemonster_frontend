@@ -99,7 +99,7 @@ function EmptyOrders({hasFilters = false}) {
           <p>No orders found matching your search.</p>
           <br />
           <p>
-            <Link to="/account/orders">Clear filters →</Link>
+            <Link to="/account/orders">Clear Filters →</Link>
           </p>
         </>
       ) : (

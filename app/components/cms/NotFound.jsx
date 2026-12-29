@@ -14,7 +14,7 @@ export default function NotFound({data}) {
       <h1>{data?.header ?? 'Page not found'}</h1>
       {data?.description ? <p>{data.description}</p> : null}
       <Link to="/" className="cms-button cms-button--primary">
-        Go to homepage
+        Go to Homepage
       </Link>
     </div>
   );

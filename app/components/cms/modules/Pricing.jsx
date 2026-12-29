@@ -208,10 +208,10 @@ function Comparison({plans, rows, heading, labelledBy, openLabel, closeLabel}) {
           would otherwise render an empty button.
         */}
         <span className={styles.comparisonToggleOpen}>
-          {openLabel || 'View details'}
+          {openLabel || 'View Details'}
         </span>
         <span className={styles.comparisonToggleClose}>
-          {closeLabel || 'View less'}
+          {closeLabel || 'View Less'}
         </span>
         <span className={styles.caret} aria-hidden="true">
           ▾

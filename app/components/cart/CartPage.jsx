@@ -48,7 +48,7 @@ export default function CartPage({cart: loaderCart}) {
                 className={styles.continue}
                 data-track-id="cart__continue-shopping"
               >
-                Continue shopping
+                Continue Shopping
               </Link>
             </div>
           )}
@@ -88,7 +88,7 @@ export default function CartPage({cart: loaderCart}) {
                     className="btn btn--primary"
                     data-track-id="cart__mobile-checkout"
                   >
-                    Check out
+                    Check Out
                   </a>
                 </div>
               ) : null}

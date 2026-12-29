@@ -150,12 +150,14 @@ async function previewAuthor(strapi, documentId) {
 }
 
 /**
- * Preview pages must never be indexed.
+ * Preview pages must never be indexed, and a page opened from one must not get
+ * the preview secret as its referrer, where that page's tags would read it.
  * @type {Route.MetaFunction}
  */
 export const meta = () => [
   {title: 'Preview'},
   {name: 'robots', content: 'noindex, nofollow'},
+  {name: 'referrer', content: 'strict-origin'},
 ];
 
 export default function PagePreview() {

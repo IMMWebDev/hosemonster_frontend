@@ -25,7 +25,7 @@ export function PaginatedResourceSection({
                 'Loading...'
               ) : (
                 <span>
-                  <span aria-hidden="true">↑</span> Load previous
+                  <span aria-hidden="true">↑</span> Load Previous
                 </span>
               )}
             </PreviousLink>
@@ -45,7 +45,7 @@ export function PaginatedResourceSection({
                 'Loading...'
               ) : (
                 <span>
-                  Load more <span aria-hidden="true">↓</span>
+                  Load More <span aria-hidden="true">↓</span>
                 </span>
               )}
             </NextLink>

@@ -146,7 +146,7 @@ function Card({item, baseUrl, index = 0}) {
    */
   const hasDestination = Boolean(linkDestination(link));
   const fallbackHref = hasDestination ? null : fileUrl;
-  const label = link?.linkText || 'View document';
+  const label = link?.linkText || 'View Document';
 
   /*
    * Cards usually share a button label ("See a sample report"), so a screen
