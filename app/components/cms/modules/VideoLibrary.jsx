@@ -212,7 +212,7 @@ export default function VideoLibrary({data, videoLibrary, baseUrl}) {
                 onClick={() => sectionRef.current?.focus()}
                 data-track-id={trackId('filter-clear')}
               >
-                Clear filters
+                Clear Filters
               </Link>
             </p>
           ) : null}
@@ -269,7 +269,7 @@ export default function VideoLibrary({data, videoLibrary, baseUrl}) {
                     onClick={toFilters}
                     data-track-id={trackId(`view-all-${group.slug}`)}
                   >
-                    View all {group.matching.length} videos
+                    View All {group.matching.length} Videos
                     <span className="sr-only"> in {group.name}</span>
                     <svg
                       className={styles.viewAllIcon}
@@ -306,7 +306,7 @@ export default function VideoLibrary({data, videoLibrary, baseUrl}) {
               }}
               data-track-id={trackId('filter-reset')}
             >
-              Show all videos
+              Show All Videos
             </button>
           </div>
         )}

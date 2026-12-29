@@ -141,13 +141,13 @@ export default function KitFinder({data, products = {}}) {
               {product ? (
                 <CmsLink
                   link={{
-                    linkText: linkText || 'View the matching kit',
+                    linkText: linkText || 'View the Matching Kit',
                     linkUrl: `${pathFor(product.handle)}${variantSearch(product, size.sku)}`,
                   }}
                   className={styles.link}
                   trackRole="kit-link"
                 >
-                  {linkText || 'View the matching kit'}
+                  {linkText || 'View the Matching Kit'}
                   <Arrow />
                 </CmsLink>
               ) : null}

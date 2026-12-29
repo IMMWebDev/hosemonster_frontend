@@ -242,7 +242,7 @@ export default function TextTable({data, products = {}}) {
                             className={styles.productLink}
                             trackRole={`row-${i + 1}-product`}
                           >
-                            View product
+                            View Product
                             <span className="sr-only">: {row.feature}</span>
                             <UiIcon
                               name="chevron"

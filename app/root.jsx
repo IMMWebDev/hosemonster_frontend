@@ -59,8 +59,8 @@ const BUGHERD_API_KEY = 'qemlu54olb83vppojknrka';
  *
  * ⚠ The client's LIVE container — GA4, Google Ads, Bing, LinkedIn, HubSpot and
  * Clarity all run from it — and it loads on EVERY environment, so local and
- * preview visits are recorded too. To restrict it, gate useGoogleTagManager()
- * (at the bottom of this file) on an env flag.
+ * staging visits are recorded too (draft previews are not). To restrict it,
+ * gate useGoogleTagManager() (at the bottom of this file) on an env flag.
  *
  * A vendor added in GTM also has to be allowed by the Content Security Policy:
  * see TAG_MANAGER_HOSTS in app/entry.server.jsx.
@@ -473,6 +473,8 @@ export function ErrorBoundary() {
  */
 function useGoogleTagManager() {
   useEffect(() => {
+    // A draft preview's URL carries the preview secret, and tags send the URL.
+    if (window.location.pathname === '/page-preview') return;
     if (document.querySelector('script[data-gtm]')) return;
 
     window.dataLayer = window.dataLayer || [];

@@ -173,7 +173,7 @@ function BuyButton({product, variants, productPath}) {
         className="btn btn--primary"
         data-track-id={trackId('contact-to-order')}
       >
-        Contact us to order
+        Contact Us to Order
       </Link>
     );
   }
@@ -186,7 +186,7 @@ function BuyButton({product, variants, productPath}) {
         className="btn btn--primary"
         data-track-id={trackId('choose-options')}
       >
-        Choose options
+        Choose Options
       </Link>
     );
   }
@@ -208,7 +208,7 @@ function BuyButton({product, variants, productPath}) {
           onClick={() => open('cart')}
           data-track-id={trackId('add-to-cart')}
         >
-          {fetcher.state !== 'idle' ? 'Adding…' : 'Add to cart'}
+          {fetcher.state !== 'idle' ? 'Adding…' : 'Add to Cart'}
         </button>
       )}
     </CartForm>

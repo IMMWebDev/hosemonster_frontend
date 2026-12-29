@@ -112,7 +112,7 @@ const BODY_STYLES = [
     style: {fontFamily: "var(--font-display)", fontWeight: "var(--weight-bold)", lineHeight: "var(--leading-card-title)", letterSpacing: "var(--tracking-normal)", textTransform: "uppercase", color: "var(--color-text)"}},
   {token: "--text-price", label: "Price", spec: "Gopher 700 \u00b7 1.2 \u00b7 navy",
     style: {fontFamily: "var(--font-body)", fontWeight: "var(--weight-bold)", lineHeight: 1.2, color: "var(--color-text)"}},
-  {token: "--text-button", label: "Button", spec: "Gopher 700 \u00b7 1 \u00b7 sentence case",
+  {token: "--text-button", label: "Button", spec: "Gopher 700 \u00b7 1 \u00b7 title case",
     style: {fontFamily: "var(--font-body)", fontWeight: "var(--weight-bold)", lineHeight: "var(--leading-button)", color: "var(--color-text)"}},
   {token: "--text-ui", label: "UI label \u00b7 FAQ questions, step titles, nav", spec: "Gopher 700 \u00b7 1.5 \u00b7 navy",
     style: {fontFamily: "var(--font-body)", fontWeight: "var(--weight-bold)", lineHeight: "var(--leading-body-sm)", color: "var(--color-text)"}},
@@ -351,10 +351,10 @@ export default function Styleguide() {
               Primary
             </button>
             <button type="button" className="btn btn--inverse-navy">
-              Inverse navy
+              Inverse Navy
             </button>
             <button type="button" className="btn btn--secondary-on-orange">
-              Outlined white
+              Outlined White
             </button>
           </div>
         </div>
@@ -367,10 +367,10 @@ export default function Styleguide() {
           </p>
           <div className={styles.buttonRow}>
             <button type="button" className="btn btn--inverse">
-              Primary on orange
+              Primary on Orange
             </button>
             <button type="button" className="btn btn--secondary-on-orange">
-              Secondary on orange
+              Secondary on Orange
             </button>
           </div>
         </div>

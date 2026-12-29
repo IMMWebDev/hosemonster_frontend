@@ -97,7 +97,7 @@ export default function MobileMenu({cmsHeader, strapiBaseUrl}) {
               onClick={close}
               data-track-id="mobile-menu__shop-cta"
             >
-              Shop equipment
+              Shop Equipment
             </Link>
             <Link
               to={CONTACT_PATH}
@@ -105,7 +105,7 @@ export default function MobileMenu({cmsHeader, strapiBaseUrl}) {
               onClick={close}
               data-track-id="mobile-menu__contact-cta"
             >
-              Contact us
+              Contact Us
             </Link>
           </div>
 

@@ -147,8 +147,8 @@ function Comparison({
       >
         {/* Fallbacks as well as Strapi defaults: a default applies on CREATE
             only, so an older entry could come back null. */}
-        <span className={styles.toggleOpen}>{openLabel || 'View details'}</span>
-        <span className={styles.toggleClose}>{closeLabel || 'Hide details'}</span>
+        <span className={styles.toggleOpen}>{openLabel || 'View Details'}</span>
+        <span className={styles.toggleClose}>{closeLabel || 'Hide Details'}</span>
         <svg
           className={styles.caret}
           viewBox="0 0 12 12"

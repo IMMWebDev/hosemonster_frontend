@@ -236,7 +236,7 @@
   margin-top: auto;
   padding-top: var(--space-1);
   font-family: var(--font-body);
-  /* Styleguide "Button" text — sentence case, untracked. 19px, not 16: §09
+  /* Styleguide "Button" text — no transform, untracked. 19px, not 16: §09
    * only clears orange text at 19px / 700. */
   font-size: var(--text-button);
   font-weight: var(--weight-bold);

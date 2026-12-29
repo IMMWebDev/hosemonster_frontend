@@ -310,7 +310,7 @@ transition: 250ms ease
 ```
 
 ```jsx
-<button className="btn btn--primary">Shop equipment</button>
+<button className="btn btn--primary">Shop Equipment</button>
 <a href="/smart-monster" className="btn btn--secondary">Explore Smart Monster™</a>
 ```
 
@@ -330,8 +330,14 @@ Three rules that are easy to undo by accident:
 2. **19px / 700 is an accessibility constraint.** White on orange measures
    3.99:1 and only clears AA as large text. Shrink the label and the primary
    button stops being legal.
-3. **No text-transform.** Labels are sentence case as authored; `capitalize` was
-   mangling copy like "Shop parts & accessories". And no arrow glyphs in labels.
+3. **Labels are title case, typed that way — no text-transform.** Every button,
+   CTA link and tab: capitalize each word except a, an, the, prepositions of
+   four letters or fewer (at, by, for, from, in, into, of, off, on, onto, out,
+   over, to, up, with) and and, as, but, nor, or, so, yet. The first and last
+   word always get a capital: "Learn It at the University", "Talk to Us". Brand
+   names and acronyms keep their own casing. Headings and body copy stay
+   sentence case. `capitalize` can't do this, and it breaks brand names. And no
+   arrow glyphs in labels.
 
 Every variant carries a 2px border even where the spec draws none — on filled
 variants it matches the fill. That is what keeps all five the same height.

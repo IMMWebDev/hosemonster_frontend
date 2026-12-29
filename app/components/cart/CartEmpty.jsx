@@ -139,6 +139,6 @@ const DEFAULTS = {
   heading: 'Your cart is empty',
   body:
     'Flow test kits, gauges, hose and the parts that go with them — start with the shop, or ask us what you need.',
-  primary: 'Shop equipment',
-  secondary: 'Contact our team',
+  primary: 'Shop Equipment',
+  secondary: 'Contact Our Team',
 };

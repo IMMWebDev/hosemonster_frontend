@@ -132,7 +132,7 @@ export default function ProductFeed({data, collection, activeSort, pagination}) 
                 }}
                 data-track-id={trackId('clear-filters-empty')}
               >
-                Clear filters
+                Clear Filters
               </button>
             ) : null
           ) : (

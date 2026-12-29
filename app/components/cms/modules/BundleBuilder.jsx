@@ -286,7 +286,7 @@ export default function BundleBuilder({data, products = {}}) {
                   data-track-id={trackId('next-step')}
                 >
                   {step === stepCount - 1 ? (
-                    'Review bundle'
+                    'Review Bundle'
                   ) : (
                     <>
                       Next<span className={styles.nextTitle}>: {titles[step + 1]}</span>
@@ -582,7 +582,7 @@ function Question({q, qIndex, model, state, products, act}) {
           }}
           data-track-id={trackId(`clear-${keyRole(q.key)}`)}
         >
-          Clear selection
+          Clear Selection
         </button>
       ) : null}
 
@@ -694,7 +694,7 @@ function Info({text, trackRole}) {
     <details className={styles.info}>
       <summary className={styles.infoToggle} data-track-id={trackId(trackRole)}>
         <InfoIcon />
-        <span>Why this matters</span>
+        <span>Why This Matters</span>
       </summary>
       <p className={styles.infoText}>{text}</p>
     </details>
@@ -921,7 +921,7 @@ function Summary({
               data-track-id={trackId('reset')}
             >
               <RestartIcon />
-              Start over
+              Start Over
             </button>
           ) : null}
         </div>
@@ -1018,7 +1018,7 @@ function Summary({
                 onClick={onAdd}
                 data-track-id={trackId('add-to-cart')}
               >
-                {fetcher.state !== 'idle' ? 'Adding…' : 'Add bundle to cart'}
+                {fetcher.state !== 'idle' ? 'Adding…' : 'Add Bundle to Cart'}
               </button>
               {fetcher.state === 'idle' && problems.length ? (
                 <p className={styles.notice} role="alert">
@@ -1038,7 +1038,7 @@ function Summary({
           onClick={onReview}
           data-track-id={trackId('review')}
         >
-          Review the full bundle
+          Review the Full Bundle
         </button>
       ) : null}
     </div>
