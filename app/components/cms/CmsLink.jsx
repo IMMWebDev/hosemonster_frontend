@@ -36,6 +36,7 @@ import {useTrackId} from '~/lib/tracking';
  *   trackRole?: string,
  *   markCurrent?: boolean,
  *   markSection?: boolean,
+ *   inView?: boolean,
  * }} props
  *
  * `trackRole` names the link for analytics: inside a module it becomes
@@ -45,6 +46,9 @@ import {useTrackId} from '~/lib/tracking';
  * `markSection` is for the site nav: it adds `data-active` while the visitor
  * is on the link's page or anywhere beneath it, which is what the header and
  * mobile menu style as "you are here". Styling only — nothing is announced.
+ *
+ * `inView` is for a same-page jump: the reader is at its section, which is
+ * announced and styled through aria-current="location".
  */
 export default function CmsLink({
   link,
@@ -59,6 +63,7 @@ export default function CmsLink({
   // false: never set aria-current (breadcrumbs). See the plain-Link branch.
   markCurrent = true,
   markSection = false,
+  inView = false,
 }) {
   const trackId = useTrackId();
   const {pathname, search} = useLocation();
@@ -147,6 +152,7 @@ export default function CmsLink({
         className={className}
         onClick={onClick}
         style={style}
+        aria-current={inView ? 'location' : undefined}
         data-reveal={dataReveal}
         data-track-id={dataTrackId}
       >

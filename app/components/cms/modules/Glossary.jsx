@@ -1,3 +1,4 @@
+import {useRef} from 'react';
 import CmsLink from '~/components/cms/CmsLink';
 import UiIcon from '~/components/icons/UiIcon';
 import {JsonLd} from '~/components/JsonLd';
@@ -7,6 +8,7 @@ import {LETTERS, OTHER, termAnchor} from '~/lib/glossary';
 import {glossaryJsonLd} from '~/lib/seo';
 import {showWholeLink} from '~/lib/show-whole-link';
 import {useTrackId, useTrackingRoot} from '~/lib/tracking';
+import {useSectionInView} from '~/lib/use-section-in-view';
 import styles from './Glossary.module.css';
 
 /**
@@ -17,7 +19,8 @@ import styles from './Glossary.module.css';
  * (lib/glossary.js getModuleGlossary), sorted and grouped by letter, and hands
  * them down as `glossary`.
  *
- * "Jump to letter" stays on screen while the terms scroll under it. A letter
+ * "Jump to letter" stays on screen while the terms scroll under it, and the
+ * letter being read stays filled in, as it is under the pointer. A letter
  * with no terms is shown greyed, as drawn, but it isn't a link and a screen
  * reader skips it. The links go through CmsLink, as every same-page jump on
  * the site: useHashScroll lands the letter under the bar and moves focus to it.
@@ -32,6 +35,12 @@ import styles from './Glossary.module.css';
 export default function Glossary({data, glossary}) {
   const trackingRoot = useTrackingRoot();
   const heading = data?.heading?.trim();
+  const barRef = useRef(null);
+  const current = useSectionInView(
+    barRef,
+    (glossary ?? []).map(({letter}) => letterAnchor(letter)),
+    0, // some letters hold a single short term
+  );
 
   if (!heading || !glossary?.length) return null;
 
@@ -47,7 +56,7 @@ export default function Glossary({data, glossary}) {
         })}
       />
 
-      <nav className={styles.bar} aria-label="Jump to letter">
+      <nav ref={barRef} className={styles.bar} aria-label="Jump to letter">
         <div className={styles.inner}>
           {/* The nav's own name, drawn. */}
           <p className={styles.barLabel} aria-hidden="true">
@@ -64,6 +73,7 @@ export default function Glossary({data, glossary}) {
                       linkUrl: `#${letterAnchor(letter)}`,
                     }}
                     className={styles.letter}
+                    inView={letterAnchor(letter) === current}
                     trackRole={letterAnchor(letter)}
                   />
                 </li>

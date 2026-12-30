@@ -1,11 +1,18 @@
+import {useEffect, useId, useRef, useState} from 'react';
 import CmsLink from '~/components/cms/CmsLink';
+import UiIcon from '~/components/icons/UiIcon';
 import {showWholeLink} from '~/lib/show-whole-link';
-import {slugify, useTrackingRoot} from '~/lib/tracking';
+import {slugify, useTrackId, useTrackingRoot} from '~/lib/tracking';
+import {useSectionInView} from '~/lib/use-section-in-view';
 import styles from './JumpBar.module.css';
 
 /**
  * Jump Bar module — sprint-06 hifi_nfpacompliance.html, the red bar of links
  * to the page's own sections, which stays on screen while the reader scrolls.
+ * The section being read is underlined.
+ *
+ * On phones and tablets, where the links don't fit side by side, the bar is a
+ * button that names the section being read and opens the list under it.
  *
  * Each link names a module by its Tracking ID, the same as a blog post's "On
  * this page" list. BlockManager hands down `anchors`, the HTML id behind each
@@ -24,6 +31,12 @@ import styles from './JumpBar.module.css';
  */
 export default function JumpBar({data, anchors}) {
   const trackingRoot = useTrackingRoot();
+  const trackId = useTrackId();
+  const listId = useId();
+  const barRef = useRef(null);
+  const buttonRef = useRef(null);
+  const [open, setOpen] = useState(false);
+
   const links = (data?.links ?? [])
     .map(({id, label, moduleTrackingId}) => ({
       key: id,
@@ -31,18 +44,78 @@ export default function JumpBar({data, anchors}) {
       anchor: anchors?.get(slugify(moduleTrackingId)),
     }))
     .filter(({label, anchor}) => label && anchor);
+  const current = useSectionInView(
+    barRef,
+    links.map(({anchor}) => anchor),
+  );
+
+  // Open: a press anywhere else closes it, and so does Escape.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (!barRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   if (links.length === 0) return null;
 
+  const currentLabel = links.find(({anchor}) => anchor === current)?.label;
+
   return (
-    <nav {...trackingRoot} className={styles.bar} aria-label="On this page">
+    <nav
+      {...trackingRoot}
+      ref={barRef}
+      className={styles.bar}
+      aria-label="On this page"
+      // Tabbing out of the open list closes it.
+      onBlur={({currentTarget, relatedTarget}) => {
+        if (relatedTarget && !currentTarget.contains(relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen(!open)}
+        data-track-id={trackId('menu')}
+      >
+        <span className={styles.toggleText}>
+          <span className={styles.toggleHint}>On This Page</span>
+          <span className={styles.toggleLabel}>
+            {currentLabel ?? 'Choose a Section'}
+          </span>
+        </span>
+        <UiIcon name="chevron" className={styles.chevron} />
+      </button>
       {/* role="list": list-style: none strips list semantics in Safari. */}
-      <ul className={styles.list} role="list" onFocus={showWholeLink}>
+      <ul
+        id={listId}
+        className={`${styles.list} ${open ? styles.open : ''}`.trim()}
+        role="list"
+        onFocus={showWholeLink}
+      >
         {links.map(({key, label, anchor}, i) => (
           <li key={key ?? anchor} className={styles.item}>
             <CmsLink
               link={{linkText: label, linkUrl: `#${anchor}`}}
               className={styles.link}
+              inView={anchor === current}
+              onClick={() => setOpen(false)}
               trackRole={`jump-${i + 1}`}
             />
           </li>

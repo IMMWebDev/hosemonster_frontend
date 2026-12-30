@@ -52,7 +52,12 @@
   scroll-margin-top: calc(var(--header-nav-h, 81px) + 64px + var(--space-4));
 }
 
-/* Scrolls sideways where the links don't fit; the cut-off label says so. */
+/* The menu button: phones and tablets only, at the foot of this file. */
+.toggle {
+  display: none;
+}
+
+/* Scrolls sideways if a page ever has more links than fit. */
 .list {
   display: flex;
   gap: clamp(20px, 3vw, 40px); /* from the design */
@@ -92,7 +97,8 @@
   text-decoration: none;
 }
 
-/* The line under the hovered link, as wide as its text. */
+/* The line under the hovered link and the section being read, as wide as the
+ * text. */
 .link::after {
   content: '';
   position: absolute;
@@ -109,7 +115,10 @@
   text-decoration: none;
 }
 
-.link:hover::after {
+/* Not after a click (useSectionInView): the pointer is still on the link, but
+ * the reader may have moved on. */
+.link:hover:not([data-clicked])::after,
+.link[aria-current]::after {
   opacity: 1;
 }
 
@@ -120,8 +129,126 @@
   border-radius: var(--radius-md);
 }
 
+/*
+ * Phones and tablets: a button the size of the bar, and the links in a white
+ * panel under it, over the page.
+ */
+@media (max-width: 1099px) {
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    width: 100%;
+    height: 64px;
+    padding: 0 var(--container-gutter-bleed);
+    font-family: var(--font-body);
+    text-align: left;
+    color: var(--color-text-inverse);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .toggle:focus-visible {
+    outline: var(--border-width-thick) solid var(--color-text-inverse);
+    outline-offset: -5px;
+    border-radius: var(--radius-md);
+  }
+
+  .toggleText {
+    min-width: 0;
+  }
+
+  .toggleHint,
+  .toggleLabel {
+    display: block;
+    line-height: 1.35;
+  }
+
+  .toggleHint {
+    font-size: 13px;
+  }
+
+  .toggleLabel {
+    overflow: hidden;
+    font-size: var(--text-ui);
+    font-weight: var(--weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chevron {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    transition: transform var(--duration-control) var(--ease-default);
+  }
+
+  .toggle[aria-expanded='true'] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .list {
+    display: none;
+  }
+
+  .open {
+    display: block;
+    position: absolute;
+    inset: 100% 0 auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--header-nav-h, 81px) - 64px);
+    padding: var(--space-2) 0;
+    overflow: hidden auto;
+    background: var(--color-surface);
+    box-shadow: 0 12px 24px rgb(15 31 44 / 22%);
+
+    /* Back to the orange ring, on white. */
+    --color-focus-ring: var(--color-action);
+  }
+
+  .item + .item {
+    border-top: var(--border-width) solid var(--color-border);
+  }
+
+  .link {
+    height: auto;
+    min-height: 52px;
+    padding: var(--space-3) var(--container-gutter-bleed);
+    margin-inline: 0;
+    font-size: var(--text-ui);
+    line-height: 1.35;
+    white-space: normal;
+    color: var(--color-text);
+  }
+
+  .item .link:hover,
+  .link[aria-current] {
+    color: var(--color-text-link);
+  }
+
+  /* The bar's line, stood on its end beside the section being read, at the
+   * edge of the screen (the bar itself runs past it). */
+  .link::after {
+    inset: 0 auto 0
+      calc(var(--container-gutter-bleed) - var(--container-gutter));
+    width: 4px;
+    height: auto;
+  }
+
+  .link:hover:not([aria-current])::after {
+    opacity: 0;
+  }
+
+  .link:focus-visible {
+    outline-color: var(--color-focus-ring);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bar,
+  .chevron,
   .link::after {
     transition: none;
   }
