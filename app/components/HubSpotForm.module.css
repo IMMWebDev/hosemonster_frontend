@@ -51,15 +51,22 @@
   --hsf-button--hover__background-color: var(--color-action-hover);
   --hsf-button__border-radius: var(--radius-pill);
 
-  /* Not red: §09 keeps orange off text this small, and the palette has no
-   * separate error colour. */
+  /* The brand red at the strength each ground needs for AA: the darker one on
+   * white (5.5:1), the light one on navy. */
   --hsf-erroralert__font-size: var(--text-body-sm);
-  --hsf-erroralert__color: var(--form-error-ink, var(--color-text));
+  --hsf-erroralert__color: var(--form-error-ink, var(--color-text-link));
 }
 
 /* Holds the form's place while it loads. */
 .form:empty {
   min-height: 320px;
+}
+
+/* The iframe fallback brings HubSpot's dark labels and a see-through ground, so
+ * it gets a white one, to be readable on navy. */
+.form :global(.hs-form-frame) {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 /* reset.css caps every <form> at 400px above 768px. */
@@ -108,7 +115,8 @@
 }
 
 /* The house button changes colour on hover and holds still. */
-.form :global(.hsfc-Renderer .hsfc-Button:not([disabled])) {
+.form
+  :global(.hsfc-Renderer .hsfc-Button:not([disabled]):is(:hover, :active)) {
   transform: none;
 }
 
@@ -138,6 +146,19 @@
 
 .form :global(.hsfc-Renderer .hsfc-CheckboxInput:checked::after) {
   background-color: var(--color-text-inverse);
+}
+
+/* The field with the error, not only the words under it. */
+.form
+  :global(
+    .hsfc-Renderer
+      :is(
+        .hsfc-TextInput,
+        .hsfc-TextareaInput,
+        .hsfc-CheckboxInput
+      )[aria-invalid='true']
+  ) {
+  border-color: var(--hsf-erroralert__color);
 }
 
 .form

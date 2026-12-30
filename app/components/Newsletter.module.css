@@ -1,7 +1,7 @@
 /*
  * Newsletter card — sprint-04 hifis, above the footer
  *
- * An inset rounded signup card: navy fading into a full-strength photo, copy
+ * An inset rounded signup card: a photo under a navy wash, copy
  * left, form right.
  */
 
@@ -33,8 +33,8 @@
   --color-focus-ring: var(--color-text-inverse);
 }
 
-/* Positive stack: image 0, wash 1, content 2. The photo is at full strength
- * now — the wash does the darkening, and only on the copy side. */
+/* Positive stack: image 0, wash 1, content 2. The photo is at full strength —
+ * the wash does the darkening. */
 .backgroundImage {
   position: absolute;
   inset: 0;
@@ -74,10 +74,8 @@
 }
 
 /*
- * The light orange for dark grounds, as the Hero, Hero Search, CTA Banner and
- * CTA Bar eyebrows use. The comp draws the brand
- * orange, which is 2.95:1 on brand navy (§09); the light one clears AA on any
- * navy (6.3:1 on this card's #12232f).
+ * Styleguide Eyebrow. The brand orange on navy, as the heroes use: a brand call
+ * (2026-12-30, over the lighter --color-text-accent-on-dark).
  */
 .eyebrow {
   font-family: var(--font-body);
@@ -86,7 +84,7 @@
   line-height: var(--leading-eyebrow);
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--color-text-accent-on-dark);
+  color: var(--color-text-accent);
   margin: 0 0 var(--space-3); /* 12px in the design */
 }
 
@@ -131,16 +129,11 @@
 .formColumn {
   --form-label-ink: var(--color-text-inverse);
   --form-copy-ink: var(--ink-on-navy);
-  --form-error-ink: var(--color-text-inverse);
+  --form-error-ink: var(--color-text-accent);
   --form-field-radius: var(--radius-pill);
 }
 
-/* A form that asks for consent brings paragraphs of small copy, which can't be
- * read over the bare photo: the wash covers the whole card. */
-.card:has(:global(.hsfc-DataPrivacyField)) .wash {
-  background: linear-gradient(90deg, #12232f 0%, rgb(18 35 47 / 86%) 60%);
-}
-
+/* A consent field brings paragraphs of copy: small print. */
 .formColumn :global(.hsfc-DataPrivacyField) {
   --hsf-row__vertical-spacing: var(--space-3);
   --hsf-richtext__font-size: 13px;
@@ -183,15 +176,34 @@
     margin-block: 0;
   }
 
-  /* Level with the field, whatever error shows under it: down past the label
-   * and its gap, and as tall as the field. */
   .formColumn
     :global(
       .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
         > .hsfc-NavigationRow
     ) {
+    display: contents;
+  }
+
+  /* Level with the field, whatever error shows under it: down past the label
+   * and its gap, and as tall as the field. */
+  .formColumn
+    :global(
+      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+        .hsfc-NavigationRow__Buttons
+    ) {
+    align-self: start;
     margin-top: calc(var(--text-ui) * var(--leading-body-sm) + 6px);
     --button-height: 48px;
+  }
+
+  /* The message about the whole form, on a line of its own under both. */
+  .formColumn
+    :global(
+      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+        .hsfc-NavigationRow__Alerts
+    ) {
+    grid-area: 2 / 1 / auto / -1;
+    margin: var(--space-3) 0 0;
   }
 }
 

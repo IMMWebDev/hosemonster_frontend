@@ -50,7 +50,7 @@
    * white; and white focus rings, as on every dark ground. */
   --form-label-ink: var(--color-text-inverse);
   --form-copy-ink: var(--color-text-on-navy);
-  --form-error-ink: #ffd2c8; /* the comp's pale coral */
+  --form-error-ink: var(--color-text-accent-on-dark);
   --color-focus-ring: var(--color-text-inverse);
 
   padding: var(--space-12) clamp(24px, 4vw, 48px); /* 48px, from the design */

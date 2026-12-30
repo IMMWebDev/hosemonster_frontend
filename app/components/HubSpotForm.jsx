@@ -1,5 +1,7 @@
-import {useEffect, useRef} from 'react';
+import {useRef} from 'react';
+import {useLocation} from 'react-router';
 import {useNonce} from '@shopify/hydrogen';
+import {useIsomorphicLayoutEffect} from '~/lib/use-isomorphic-layout-effect';
 import styles from './HubSpotForm.module.css';
 
 /** Numbers each embed: HubSpot needs an id no other form on the page has. */
@@ -26,8 +28,13 @@ let embedCount = 0;
 export default function HubSpotForm({portalId, region, formId}) {
   const ref = useRef(null);
   const nonce = useNonce();
+  // HubSpot notes the page's address once, as the form loads. The newsletter
+  // stays mounted from page to page, so it reloads to report the right one.
+  const {pathname} = useLocation();
 
-  useEffect(() => {
+  // A layout effect for its cleanup, which runs while the form is still in the
+  // document: HubSpot's unmount looks for it there.
+  useIsomorphicLayoutEffect(() => {
     const container = ref.current;
     const id = `hubspot-form-${++embedCount}`;
     const abort = new AbortController();
@@ -35,6 +42,8 @@ export default function HubSpotForm({portalId, region, formId}) {
     const load = async () => {
       try {
         const html = await fetchForm({portalId, region, formId}, abort.signal);
+        // What unmountIslandsForModule() finds the form by.
+        container.dataset.hsModuleId = id;
         insertForm(container, html.replaceAll(ID_PLACEHOLDER, id), nonce);
       } catch (error) {
         if (abort.signal.aborted) return;
@@ -44,8 +53,8 @@ export default function HubSpotForm({portalId, region, formId}) {
     };
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
         load();
       },
@@ -56,12 +65,16 @@ export default function HubSpotForm({portalId, region, formId}) {
     return () => {
       observer.disconnect();
       abort.abort();
+      // Unmounts HubSpot's React root; dropping the markup alone leaks it.
+      if (container.querySelector('[data-hs-island]')) {
+        window.__islandRuntime?.unmountIslandsForModule(id);
+      }
       container.replaceChildren();
       document.head
         .querySelectorAll(`style[data-hsf-style-namespace*="${id}-r"]`)
         .forEach((style) => style.remove());
     };
-  }, [portalId, region, formId, nonce]);
+  }, [portalId, region, formId, nonce, pathname]);
 
   return <div ref={ref} className={styles.form} />;
 }
