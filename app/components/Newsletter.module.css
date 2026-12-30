@@ -1,9 +1,8 @@
 /*
  * Newsletter card — sprint-04 hifis, above the footer
  *
- * An inset rounded signup card: navy fading into a full-strength photo, copy
- * left, form right. The form itself is an embedded HubSpot form, so most of
- * the styling below reaches into HubSpot's own markup via :global().
+ * An inset rounded signup card: a photo under a navy wash, copy
+ * left, form right.
  */
 
 .section {
@@ -34,8 +33,8 @@
   --color-focus-ring: var(--color-text-inverse);
 }
 
-/* Positive stack: image 0, wash 1, content 2. The photo is at full strength
- * now — the wash does the darkening, and only on the copy side. */
+/* Positive stack: image 0, wash 1, content 2. The photo is at full strength —
+ * the wash does the darkening. */
 .backgroundImage {
   position: absolute;
   inset: 0;
@@ -75,10 +74,8 @@
 }
 
 /*
- * The light orange for dark grounds, as the Hero, Hero Search, CTA Banner and
- * CTA Bar eyebrows use. The comp draws the brand
- * orange, which is 2.95:1 on brand navy (§09); the light one clears AA on any
- * navy (6.3:1 on this card's #12232f).
+ * Styleguide Eyebrow. The brand orange on navy, as the heroes use: a brand call
+ * (2026-12-30, over the lighter --color-text-accent-on-dark).
  */
 .eyebrow {
   font-family: var(--font-body);
@@ -87,7 +84,7 @@
   line-height: var(--leading-eyebrow);
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
-  color: var(--color-text-accent-on-dark);
+  color: var(--color-text-accent);
   margin: 0 0 var(--space-3); /* 12px in the design */
 }
 
@@ -126,145 +123,88 @@
  * -----------------------------------------------------------------------------
  * HUBSPOT FORM
  * -----------------------------------------------------------------------------
- * Everything below targets markup HubSpot injects, so the selectors are
- * :global() and match HubSpot's own class names rather than ours. They are
- * scoped under .formColumn so they cannot leak to any other HubSpot form on
- * the site.
- *
- * ⚠ This only applies if HubSpot renders the form INLINE. If the embed falls
- * back to an iframe, none of it reaches the fields and the form has to be
- * styled in HubSpot's own form editor instead.
+ * Its look is HubSpotForm.module.css; this is only what differs here. The
+ * selectors are :global() because the class names are HubSpot's.
  */
-
-/* Styleguide "UI label". */
-.formColumn :global(.hs-form-field > label) {
-  display: block;
-  font-family: var(--font-body);
-  font-size: var(--text-ui);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-body-sm);
-  color: var(--newsletter-label-ink);
-  margin-bottom: 7px;
+.formColumn {
+  --form-label-ink: var(--color-text-inverse);
+  --form-copy-ink: var(--ink-on-navy);
+  --form-error-ink: var(--color-text-accent);
+  --form-field-radius: var(--radius-pill);
 }
 
-/* HubSpot marks required fields with a span it calls hs-form-required. */
-.formColumn :global(.hs-form-required) {
-  color: var(--newsletter-required-ink);
-}
-
-.formColumn :global(.hs-error-msg),
-.formColumn :global(.hs-error-msgs label) {
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-regular);
-  line-height: var(--leading-body);
-  /* §09: orange on navy is 2.95:1 and fails at every size. */
-  color: var(--color-text-inverse);
-  margin-top: var(--space-2);
-}
-
-/* The field row: input and button side by side, as in the design. */
-.formColumn :global(.hs-form) {
-  display: flex;
-  flex-direction: column;
-}
-
-.formColumn :global(.hs-input) {
-  width: 100%;
-  padding: 13px 14px;
-  font-family: var(--font-body);
-  font-size: 13px; /* the design's input size */
-  line-height: normal;
-  color: var(--brand-navy);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--newsletter-input-border);
-  border-radius: var(--radius-pill);
-}
-
-/* Muted ink at full strength, as Text Form's placeholder: 5:1 on the white
- * field. Navy at 60% was 3.6:1, under AA for 13px text. */
-.formColumn :global(.hs-input::placeholder) {
-  color: var(--color-text-muted);
-  opacity: 1;
-}
-
-/* White ring (from .card). On desktop the form sits past the wash, on the
- * bare photo, so the navy shadow fills the gap inside the ring and gives it
- * a dark edge whatever the photo does there — as the hero badges do. */
-.formColumn :global(.hs-input:focus-visible) {
-  outline: var(--border-width-thick) solid var(--color-focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--brand-navy);
-}
-
-.formColumn :global(.hs-button) {
-  padding: 13px 22px;
-  font-family: var(--font-body);
-  font-size: var(--text-button);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-button);
-  /* No transform, as the styleguide button (and .btn) sets it. */
-  text-transform: none;
-  color: var(--color-text-inverse);
-  background: var(--color-action);
-  border: 0;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--duration-fast) var(--ease-default);
-}
-
-.formColumn :global(.hs-button:hover) {
-  /* Matches .btn--primary:hover — HubSpot renders its own markup, so the
-   * styleguide's class cannot be applied and the rule is mirrored instead. */
-  background: var(--color-action-hover);
-}
-
-/* Same white ring and navy edge as the field above. */
-.formColumn :global(.hs-button:focus-visible) {
-  outline: var(--border-width-thick) solid var(--color-focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--brand-navy);
-}
-
-/*
- * HubSpot lays the email field and the submit button out as separate blocks.
- * This puts them on one row with the input flexing, matching the design,
- * without depending on HubSpot's own layout classes.
- */
-.formColumn :global(.hs-form > .hs_email),
-.formColumn :global(.hs-form > .hs-email) {
-  flex: 1 1 auto;
-}
-
-.formColumn :global(.hs-form) {
-  gap: 10px; /* the design's gap between field and button */
+/* A consent field brings paragraphs of copy: small print. */
+.formColumn :global(.hsfc-DataPrivacyField) {
+  --hsf-row__vertical-spacing: var(--space-3);
+  --hsf-richtext__font-size: 13px;
+  --hsf-field-label__font-size: 14px;
 }
 
 @media (min-width: 500px) {
-  .formColumn :global(.hs-form) {
+  /* First and last name side by side: HubSpot has them on a line each. */
+  .formColumn :global(.hsfc-Step__Content) {
     display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
   }
 
-  /* The label belongs above the input only, not stretched across the button. */
-  .formColumn :global(.hs_submit) {
-    grid-column: 2;
+  .formColumn :global(.hsfc-Step__Content > *) {
+    grid-column: 1 / -1;
   }
-}
 
-/*
- * Placeholder shown when no form ID is configured yet. Deliberately quiet — it
- * is a build-time note, not something a visitor should read as an error.
- */
-.formPending {
-  font-family: var(--font-body);
-  font-size: var(--text-body-sm);
-  font-weight: var(--weight-regular);
-  line-height: var(--leading-body);
-  color: var(--hero-meta-ink);
-  margin: 0;
+  .formColumn
+    :global(
+      .hsfc-Step__Content
+        > .hsfc-Row:has(
+          > :only-child:is(.hsfc-TextField) :is([name$='/firstname'], [name$='/lastname'])
+        )
+    ) {
+    grid-column: auto;
+  }
+
+  /* Only an email field, as drawn: the button beside it. */
+  .formColumn
+    :global(.hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px; /* from the design */
+    --hsf-button__width: auto;
+  }
+
+  .formColumn
+    :global(.hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2))) > *) {
+    grid-column: auto;
+    margin-block: 0;
+  }
+
+  .formColumn
+    :global(
+      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+        > .hsfc-NavigationRow
+    ) {
+    display: contents;
+  }
+
+  /* Level with the field, whatever error shows under it: down past the label
+   * and its gap, and as tall as the field. */
+  .formColumn
+    :global(
+      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+        .hsfc-NavigationRow__Buttons
+    ) {
+    align-self: start;
+    margin-top: calc(var(--text-ui) * var(--leading-body-sm) + 6px);
+    --button-height: 48px;
+  }
+
+  /* The message about the whole form, on a line of its own under both. */
+  .formColumn
+    :global(
+      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+        .hsfc-NavigationRow__Alerts
+    ) {
+    grid-area: 2 / 1 / auto / -1;
+    margin: var(--space-3) 0 0;
+  }
 }
 
 /*

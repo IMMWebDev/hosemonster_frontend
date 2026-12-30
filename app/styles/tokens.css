@@ -77,8 +77,6 @@
   --nav-rule: var(--neutral-100); /* Header bottom border — was #e2e2df */
   --nav-rule-utility: var(--neutral-100); /* Utility bar border — was #ededed */
   --legal-ink: var(--ink-muted); /* Footer legal line, on WHITE — was #9a9a9a */
-  --newsletter-label-ink: var(--ink-on-navy); /* was #d6d6d2 */
-  --newsletter-required-ink: var(--ink-on-navy); /* was #9a9a96 */
   --hero-meta-ink: var(--ink-on-navy); /* Hero trust bar — was #b7b7b2 */
   --muted-ink: var(--ink-muted); /* Tabbed Cards intro copy — was #666666 */
   --body-ink: var(--ink-body); /* Text & Media body copy — was #4a4a4a */
@@ -87,7 +85,6 @@
   /* ⚠ Still off-palette: rules and borders on NAVY grounds. §01 gives one
    * border colour (#E8E8E8) and it is a light-ground value — on navy it is
    * near-white and far too loud. Left exact pending a decision from design. */
-  --newsletter-input-border: #565656;
   --hero-meta-rule: #c4c4c4;
 
   /* Testimonial card — navy with a slight top-to-bottom darkening. */
@@ -120,14 +117,13 @@
       var(--color-action-hover) 100%
     );
 
-  /* Newsletter card scrim — the comp's deep navy (#12232F) solid at the left
-   * edge, easing out by three-quarters so the copy sits on navy and the right
-   * of the photo shows clean. */
+  /* Newsletter card scrim — the comp's deep navy (#12232F), solid at the left
+   * edge. The comp clears it by three-quarters to show the photo, but the form
+   * on that side has small copy and errors to read. */
   --newsletter-wash: linear-gradient(
     90deg,
     #12232f 0%,
-    rgb(18 35 47 / 75%) 35%,
-    rgb(18 35 47 / 0%) 75%
+    rgb(18 35 47 / 86%) 60%
   );
 
   /* Full-bleed promo band wash — vertical, over a 20%-opacity texture on navy.

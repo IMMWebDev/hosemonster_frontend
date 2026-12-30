@@ -1,0 +1,186 @@
+/*
+ * HubSpot form, inline — the comp's look for every form built in HubSpot:
+ * small labels over 44px fields, a full-width orange pill button.
+ *
+ * HubSpot's stylesheet reads a custom property for almost everything and falls
+ * back to the choices made in the form's Style tab, so setting the property
+ * here overrides that tab. What has no property is restyled below; those
+ * selectors start at .hsfc-Renderer to outrank HubSpot's own, which load later.
+ *
+ * The --form-* properties are what changes with the ground a form sits on. A
+ * parent sets them; the fallbacks are for white and grey.
+ */
+.form {
+  --hsf-global__font-family: var(--font-body);
+  --hsf-background__padding: 0;
+  --hsf-row__horizontal-spacing: var(--space-4);
+  --hsf-row__vertical-spacing: var(--space-4);
+  --hsf-module__vertical-spacing: 6px;
+
+  --hsf-richtext__font-size: var(--text-body-sm);
+  --hsf-richtext__color: var(--form-copy-ink, var(--color-text-body));
+
+  /* Styleguide UI label. */
+  --hsf-field-label__font-size: var(--text-ui);
+  --hsf-field-label__color: var(--form-label-ink, var(--color-text));
+  --hsf-field-label-requiredindicator__color: var(
+    --form-label-ink,
+    var(--color-text)
+  );
+
+  /* The cart note's field, so the site's inputs match. 16px text, or phones
+   * zoom in on focus. */
+  --hsf-field-input__font-size: var(--text-ui);
+  --hsf-field-input__color: var(--color-text);
+  --hsf-field-input__placeholder-color: var(--color-text-muted);
+  --hsf-field-input__background-color: var(--color-surface);
+  --hsf-field-input__border-width: var(--border-width-thick);
+  --hsf-field-input__border-style: solid;
+  --hsf-field-input__border-color: var(--color-border);
+  --hsf-field-input__border-radius: var(--form-field-radius, var(--radius-md));
+  --hsf-field-input__padding: 10px var(--space-4);
+  --hsf-field-textarea__border-radius: var(--radius-md);
+
+  /* The house primary button. */
+  --hsf-button__width: 100%;
+  --hsf-button__padding: 0 var(--space-8);
+  --hsf-button__font-size: var(--text-button);
+  --hsf-button__font-weight: var(--weight-bold);
+  --hsf-button__color: var(--color-text-inverse);
+  --hsf-button__background-color: var(--color-action);
+  --hsf-button--hover__background-color: var(--color-action-hover);
+  --hsf-button__border-radius: var(--radius-pill);
+
+  /* The brand red at the strength each ground needs for AA: the darker one on
+   * white (5.5:1), the light one on navy. */
+  --hsf-erroralert__font-size: var(--text-body-sm);
+  --hsf-erroralert__color: var(--form-error-ink, var(--color-text-link));
+}
+
+/* Holds the form's place while it loads. */
+.form:empty {
+  min-height: 320px;
+}
+
+/* The iframe fallback brings HubSpot's dark labels and a see-through ground, so
+ * it gets a white one, to be readable on navy. */
+.form :global(.hs-form-frame) {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* reset.css caps every <form> at 400px above 768px. */
+.form :global(.hsfc-Form) {
+  max-width: none;
+}
+
+.form :global(.hsfc-Renderer .hsfc-RichText) {
+  line-height: var(--leading-body);
+}
+
+/* HubSpot's editor leaves an empty line under each paragraph. */
+.form :global(.hsfc-Renderer .hsfc-RichText > br:last-child) {
+  display: none;
+}
+
+.form :global(.hsfc-Renderer .hsfc-FieldLabel) {
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+}
+
+.form :global(.hsfc-Renderer .hsfc-TextInput) {
+  min-height: 44px;
+  line-height: var(--leading-body-sm);
+}
+
+.form :global(.hsfc-Renderer .hsfc-TextareaInput) {
+  min-height: 120px; /* from the design */
+  line-height: var(--leading-body-sm);
+  resize: vertical;
+}
+
+/* Keeps its margin with no message in it, which doubles the button's gap. */
+.form :global(.hsfc-Renderer .hsfc-NavigationRow__Alerts:empty) {
+  display: none;
+}
+
+.form :global(.hsfc-Renderer .hsfc-ErrorAlert) {
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-body-sm);
+}
+
+.form :global(.hsfc-Renderer .hsfc-Button) {
+  min-height: var(--button-height);
+  line-height: var(--leading-button);
+}
+
+/* The house button changes colour on hover and holds still. */
+.form
+  :global(.hsfc-Renderer .hsfc-Button:not([disabled]):is(:hover, :active)) {
+  transform: none;
+}
+
+/* A consent checkbox: its sentence is copy, not a field label. Drawn as the
+ * shop filters' checkbox. */
+.form :global(.hsfc-Renderer .hsfc-CheckboxField .hsfc-FieldLabel) {
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-weight: var(--weight-regular);
+  cursor: pointer;
+}
+
+.form :global(.hsfc-Renderer .hsfc-CheckboxInput) {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: var(--border-width-thick) solid var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.form :global(.hsfc-Renderer .hsfc-CheckboxInput:checked) {
+  border-color: var(--color-action);
+  background-color: var(--color-action);
+}
+
+.form :global(.hsfc-Renderer .hsfc-CheckboxInput:checked::after) {
+  background-color: var(--color-text-inverse);
+}
+
+/* The field with the error, not only the words under it. */
+.form
+  :global(
+    .hsfc-Renderer
+      :is(
+        .hsfc-TextInput,
+        .hsfc-TextareaInput,
+        .hsfc-CheckboxInput
+      )[aria-invalid='true']
+  ) {
+  border-color: var(--hsf-erroralert__color);
+}
+
+.form
+  :global(
+    .hsfc-Renderer
+      :is(
+        .hsfc-TextInput,
+        .hsfc-TextareaInput,
+        .hsfc-CheckboxInput,
+        .hsfc-Button
+      ):focus-visible
+  ) {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The thank-you message. HubSpot moves focus to it so it is read out; it isn't
+ * a control, so it takes no ring. */
+.form :global(.hsfc-Renderer .hsfc-PostSubmit) {
+  outline: none;
+}
+
+.form :global(.hsfc-Renderer .hsfc-PostSubmit strong) {
+  color: var(--form-label-ink, var(--color-text));
+}

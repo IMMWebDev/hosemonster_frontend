@@ -117,7 +117,7 @@ export default async function handleRequest(
     connectSrc: [
       'https://use.typekit.net',
       'https://p.typekit.net',
-      // HubSpot form submission and field validation.
+      // HubSpot forms: the form itself, field validation and submission.
       'https://forms.hsforms.com',
       'https://forms-na1.hsforms.com',
       'https://api.hsforms.com',
@@ -164,12 +164,13 @@ export default async function handleRequest(
        * frames entirely, and there is no fallback. Both embed themselves in an
        * iframe, so both have to be repeated in this directive.
        *
-       * BugHerd's sidebar is served from sidebar.bugherd.com; HubSpot serves
-       * the form from forms.hsforms.com whenever it falls back to an iframe
-       * rather than an inline embed.
+       * BugHerd's sidebar is served from sidebar.bugherd.com. HubSpot's inline
+       * form submits into a hidden frame on forms.hsforms.com; its iframe
+       * embed, our fallback, is served from js.hsforms.net.
        */
       'https://*.bugherd.com',
       'https://www.bugherd.com',
+      'https://js.hsforms.net',
       'https://forms.hsforms.com',
       'https://forms-na1.hsforms.com',
       ...TAG_MANAGER_HOSTS.frame,
@@ -193,6 +194,8 @@ export default async function handleRequest(
       'https://i.ytimg.com',
       'https://*.bugherd.com',
       'https://www.bugherd.com',
+      // HubSpot counts form loads and errors with a pixel.
+      'https://*.hsforms.com',
       ...TAG_MANAGER_HOSTS.img,
     ],
 
@@ -215,10 +218,14 @@ export default async function handleRequest(
      *      dev-only "http://localhost:*" allowance is added to defaultSrc only.
      *      A hand-rolled scriptSrc would therefore block Vite's own dev scripts
      *      and break HMR.
-     * js.hsforms.net serves the embed loader; forms.hsforms.com receives the
-     * submission and serves the form when HubSpot falls back to an iframe.
+     * static.hsappstatic.net and hubspotusercontent serve the scripts of an
+     * inline form; forms.hsforms.com receives the submission. js.hsforms.net is
+     * the iframe embed, the fallback in app/components/HubSpotForm.jsx.
+     * Turning on reCAPTCHA for a form in HubSpot needs Google's hosts too.
      */
     defaultSrc: [
+      'https://static.hsappstatic.net',
+      'https://*.hubspotusercontent-na1.net',
       'https://js.hsforms.net',
       'https://forms.hsforms.com',
       'https://forms-na1.hsforms.com',

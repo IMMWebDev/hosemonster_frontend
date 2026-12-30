@@ -88,8 +88,8 @@ const COLOR_GROUPS = [
   {
     title: "Still off-palette",
     note:
-      "Two colours outside the palette: --hero-meta-rule is the hero trust-bar separator and the Tabbed Cards tab divider; --newsletter-input-border strokes the newsletter email field. Open with design.",
-    tokens: ["--hero-meta-rule", "--newsletter-input-border"],
+      "One colour outside the palette: --hero-meta-rule is the hero trust-bar separator and the Tabbed Cards tab divider. Open with design.",
+    tokens: ["--hero-meta-rule"],
   },
 ];
 
