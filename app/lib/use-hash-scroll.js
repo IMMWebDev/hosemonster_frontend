@@ -187,10 +187,10 @@ function uncoverTarget(target) {
 }
 
 /** How long to keep re-aiming. Comfortably past a smooth scroll down a long page. */
-const SETTLE_MS = 3000;
+export const SETTLE_MS = 3000;
 
 /** The visitor taking over. Not `scroll` — this hook's own scrolling fires that. */
-const STOP_EVENTS = /** @type {const} */ ([
+export const STOP_EVENTS = /** @type {const} */ ([
   'wheel',
   'touchstart',
   'pointerdown',
@@ -259,7 +259,7 @@ function isFreshDocumentLoad() {
 }
 
 /** @param {string} hash "#request_a_virtual_tour" */
-function findHashTarget(hash) {
+export function findHashTarget(hash) {
   let fragment = hash.slice(1);
   try {
     fragment = decodeURIComponent(fragment);

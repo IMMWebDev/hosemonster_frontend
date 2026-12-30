@@ -114,11 +114,26 @@
     color var(--duration-control) var(--ease-default);
 }
 
-/* Two classes, to outrank reset.css's a:hover:not(.btn). */
-.letterItem a.letter:hover {
+/* The letter being read. Two classes here and below, to outrank reset.css's
+ * a:hover:not(.btn). */
+.letterItem a.letter[aria-current] {
   background: var(--color-text);
   color: var(--color-text-inverse);
+}
+
+.letterItem a.letter:not([aria-current]):hover {
+  color: var(--color-text);
   text-decoration: none;
+}
+
+/* The letter under a mouse. Not after a click (useSectionInView), nor on a
+ * phone, where a tapped letter counts as hovered until the next tap: either
+ * would leave it filled in once the reader has moved on. */
+@media (hover: hover) and (min-width: 700px) {
+  .letterItem a.letter:hover:not([aria-current], [data-clicked]) {
+    background: var(--color-text);
+    color: var(--color-text-inverse);
+  }
 }
 
 /* Inside the letter: .letters clips anything drawn outside it. */
