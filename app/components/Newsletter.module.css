@@ -52,6 +52,20 @@
   pointer-events: none;
 }
 
+/* An error darkens the photo: red can't be read on it as it is. */
+.wash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #12232f;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-default);
+}
+
+.card:has(:global([aria-invalid='true'])) .wash::after {
+  opacity: 0.85;
+}
+
 /*
  * Wrap rather than a breakpoint: the columns have real flex bases (440 / 380
  * in the design) and stack when they stop fitting. The min-widths are capped
@@ -123,86 +137,112 @@
  * -----------------------------------------------------------------------------
  * HUBSPOT FORM
  * -----------------------------------------------------------------------------
- * Its look is HubSpotForm.module.css; this is only what differs here. The
- * selectors are :global() because the class names are HubSpot's.
+ * Its look is HubSpotForm.module.css; this is only what differs here, with the
+ * sizes from the design. The selectors are :global() because the class names
+ * are HubSpot's. The label, placeholder and button text are set in HubSpot.
  */
 .formColumn {
   --form-label-ink: var(--color-text-inverse);
-  --form-copy-ink: var(--ink-on-navy);
+  --form-copy-ink: var(--color-text-inverse);
   --form-error-ink: var(--color-text-accent);
   --form-field-radius: var(--radius-pill);
+  --form-min-height: 90px;
 }
 
-/* A consent field brings paragraphs of copy: small print. */
-.formColumn :global(.hsfc-DataPrivacyField) {
-  --hsf-row__vertical-spacing: var(--space-3);
-  --hsf-richtext__font-size: 13px;
+.formColumn :global(.hsfc-Renderer) {
+  --hsf-module__vertical-spacing: 10px;
   --hsf-field-label__font-size: 14px;
+  --hsf-field-input__font-size: var(--text-button);
+  --hsf-field-input__border-color: var(--color-surface);
+  --hsf-field-input__padding: 0 22px;
+  --hsf-button__padding: 0 34px;
 }
 
+.formColumn :global(.hsfc-Renderer .hsfc-EmailField .hsfc-FieldLabel) {
+  font-weight: var(--weight-medium);
+  line-height: 20px;
+}
+
+.formColumn :global(.hsfc-FieldLabel__RequiredIndicator) {
+  margin-left: 0.25em;
+}
+
+.formColumn :global(.hsfc-Renderer .hsfc-EmailField .hsfc-TextInput) {
+  min-height: var(--button-height);
+  font-weight: var(--weight-bold);
+}
+
+/* The field already says what's wrong; this one is for everything else, such
+ * as a submission that didn't go through. */
+.formColumn
+  :global(
+    .hsfc-Form:has([aria-invalid='true']) .hsfc-NavigationRow__Alerts
+  ) {
+  display: none;
+}
+
+/* The button beside the email field, as drawn, whenever that field comes
+ * first. Anything after it, such as a consent box, goes under both. */
 @media (min-width: 500px) {
-  /* First and last name side by side: HubSpot has them on a line each. */
-  .formColumn :global(.hsfc-Step__Content) {
+  .formColumn
+    :global(.hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)) {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-4);
-  }
-
-  .formColumn :global(.hsfc-Step__Content > *) {
-    grid-column: 1 / -1;
-  }
-
-  .formColumn
-    :global(
-      .hsfc-Step__Content
-        > .hsfc-Row:has(
-          > :only-child:is(.hsfc-TextField) :is([name$='/firstname'], [name$='/lastname'])
-        )
-    ) {
-    grid-column: auto;
-  }
-
-  /* Only an email field, as drawn: the button beside it. */
-  .formColumn
-    :global(.hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))) {
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 10px; /* from the design */
+    column-gap: 12px;
     --hsf-button__width: auto;
   }
 
   .formColumn
-    :global(.hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2))) > *) {
-    grid-column: auto;
-    margin-block: 0;
+    :global(
+      .hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)
+        > .hsfc-Row
+    ) {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
   }
 
   .formColumn
     :global(
-      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+      .hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)
+        > .hsfc-Row:first-child
+    ) {
+    grid-column: 1;
+  }
+
+  .formColumn
+    :global(
+      .hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)
+        > .hsfc-Row:not(:first-child)
+    ) {
+    margin-top: var(--space-3);
+  }
+
+  .formColumn
+    :global(
+      .hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)
         > .hsfc-NavigationRow
     ) {
     display: contents;
   }
 
-  /* Level with the field, whatever error shows under it: down past the label
-   * and its gap, and as tall as the field. */
+  /* Down past the label and its gap, so it stays level with the field
+   * whatever error shows under it. */
   .formColumn
     :global(
-      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+      .hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)
         .hsfc-NavigationRow__Buttons
     ) {
+    grid-area: 1 / 2;
     align-self: start;
-    margin-top: calc(var(--text-ui) * var(--leading-body-sm) + 6px);
-    --button-height: 48px;
+    margin-top: 30px;
   }
 
-  /* The message about the whole form, on a line of its own under both. */
   .formColumn
     :global(
-      .hsfc-Step__Content:not(:has(> .hsfc-Row:nth-child(2)))
+      .hsfc-Step__Content:has(> .hsfc-Row:first-child > .hsfc-EmailField)
         .hsfc-NavigationRow__Alerts
     ) {
-    grid-area: 2 / 1 / auto / -1;
+    grid-column: 1 / -1;
     margin: var(--space-3) 0 0;
   }
 }
@@ -214,6 +254,18 @@
  * The columns wrap on their own and the padding is a clamp. Phones: a band
  * across the whole screen, with its copy on the page's own left edge.
  */
+/* Once the columns stack, the copy runs on to where the photo is clear. */
+@media (max-width: 1099px) {
+  .wash {
+    background: linear-gradient(
+      90deg,
+      #12232f 0%,
+      rgb(18 35 47 / 75%) 35%,
+      rgb(18 35 47 / 38%) 75%
+    );
+  }
+}
+
 @media (max-width: 699px) {
   .container {
     padding-inline: 0;

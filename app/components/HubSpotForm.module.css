@@ -59,7 +59,7 @@
 
 /* Holds the form's place while it loads. */
 .form:empty {
-  min-height: 320px;
+  min-height: var(--form-min-height, 320px);
 }
 
 /* The iframe fallback brings HubSpot's dark labels and a see-through ground, so
@@ -81,6 +81,26 @@
 /* HubSpot's editor leaves an empty line under each paragraph. */
 .form :global(.hsfc-Renderer .hsfc-RichText > br:last-child) {
   display: none;
+}
+
+/* A link in the form's copy, such as a privacy policy: the styleguide's
+ * in-copy link, navy and underlined, or white on a dark ground. */
+.form :global(.hsfc-Renderer a) {
+  color: var(--form-label-ink, var(--color-text));
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+  text-decoration-thickness: var(--underline-thickness);
+  border-radius: 2px;
+}
+
+.form :global(.hsfc-Renderer a:hover) {
+  color: var(--form-label-ink, var(--color-text-link));
+  text-decoration: none;
+}
+
+.form :global(.hsfc-Renderer a:focus-visible) {
+  outline: var(--border-width-thick) solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .form :global(.hsfc-Renderer .hsfc-FieldLabel) {
