@@ -49,10 +49,18 @@ export default function JumpBar({data, anchors}) {
     links.map(({anchor}) => anchor),
   );
 
-  // Open: a press anywhere else closes it, and so does Escape.
+  // Open: a press anywhere else closes it, and so does Escape. On the way up:
+  // a finger that turns out to be scrolling the page never gets there.
   useEffect(() => {
     if (!open) return undefined;
-    const onPointerDown = (event) => {
+    // Opened while the bar is still low on the screen: bring it to the top, so
+    // there's room for the list under it.
+    const bar = barRef.current;
+    const list = bar.querySelector('ul').getBoundingClientRect();
+    if (list.bottom > window.innerHeight) {
+      window.scrollBy({top: bar.getBoundingClientRect().top});
+    }
+    const onPointerUp = (event) => {
       if (!barRef.current?.contains(event.target)) setOpen(false);
     };
     const onKeyDown = (event) => {
@@ -60,23 +68,25 @@ export default function JumpBar({data, anchors}) {
       setOpen(false);
       buttonRef.current?.focus();
     };
-    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointerup', onPointerUp);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
 
   if (links.length === 0) return null;
 
-  const currentLabel = links.find(({anchor}) => anchor === current)?.label;
+  // The first, if two links go to the same section.
+  const currentIndex = links.findIndex(({anchor}) => anchor === current);
 
   return (
     <nav
       {...trackingRoot}
       ref={barRef}
       className={styles.bar}
+      data-sticky-bar=""
       aria-label="On this page"
       // Tabbing out of the open list closes it.
       onBlur={({currentTarget, relatedTarget}) => {
@@ -97,7 +107,7 @@ export default function JumpBar({data, anchors}) {
         <span className={styles.toggleText}>
           <span className={styles.toggleHint}>On This Page</span>
           <span className={styles.toggleLabel}>
-            {currentLabel ?? 'Choose a Section'}
+            {links[currentIndex]?.label ?? 'Choose a Section'}
           </span>
         </span>
         <UiIcon name="chevron" className={styles.chevron} />
@@ -114,7 +124,7 @@ export default function JumpBar({data, anchors}) {
             <CmsLink
               link={{linkText: label, linkUrl: `#${anchor}`}}
               className={styles.link}
-              inView={anchor === current}
+              inView={i === currentIndex}
               onClick={() => setOpen(false)}
               trackRole={`jump-${i + 1}`}
             />

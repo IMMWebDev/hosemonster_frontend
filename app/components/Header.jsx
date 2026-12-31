@@ -350,17 +350,28 @@ function NavDropdown({item}) {
     </svg>
   );
 
+  const onPointerInside = () => {
+    if (pointerInside.current) return;
+    pointerInside.current = true;
+    cancelClose();
+    if (!open) {
+      hoverOpened.current = true;
+      setOpen(true);
+    }
+  };
+
   return (
     <div
       className={styles.navItem}
       ref={wrapRef}
-      onMouseEnter={() => {
-        pointerInside.current = true;
-        cancelClose();
-        if (!open) {
-          hoverOpened.current = true;
-          setOpen(true);
-        }
+      // Scrolling up slides the header in, sometimes under a pointer that
+      // hasn't moved: that only opens a menu once the pointer does.
+      onMouseEnter={({currentTarget}) => {
+        const header = currentTarget.closest('[data-site-header]');
+        if (!header?.getAnimations?.().length) onPointerInside();
+      }}
+      onMouseMove={({movementX, movementY}) => {
+        if (movementX || movementY) onPointerInside();
       }}
       onMouseLeave={() => {
         pointerInside.current = false;

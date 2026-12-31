@@ -56,7 +56,12 @@ export default function Glossary({data, glossary}) {
         })}
       />
 
-      <nav ref={barRef} className={styles.bar} aria-label="Jump to letter">
+      <nav
+        ref={barRef}
+        className={styles.bar}
+        data-sticky-bar=""
+        aria-label="Jump to letter"
+      >
         <div className={styles.inner}>
           {/* The nav's own name, drawn. */}
           <p className={styles.barLabel} aria-hidden="true">

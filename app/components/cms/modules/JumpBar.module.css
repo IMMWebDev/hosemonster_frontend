@@ -115,11 +115,16 @@
   text-decoration: none;
 }
 
-/* Not after a click (useSectionInView): the pointer is still on the link, but
- * the reader may have moved on. */
-.link:hover:not([data-clicked])::after,
 .link[aria-current]::after {
   opacity: 1;
+}
+
+/* Not after a click (useSectionInView): the pointer is still on the link, but
+ * the reader may have moved on. */
+@media (hover: hover) {
+  .bar:not([data-clicked]) .link:hover::after {
+    opacity: 1;
+  }
 }
 
 /* Inside the link: .list clips anything drawn outside it. */
@@ -237,7 +242,7 @@
     height: auto;
   }
 
-  .link:hover:not([aria-current])::after {
+  .bar .link:hover:not([aria-current])::after {
     opacity: 0;
   }
 
