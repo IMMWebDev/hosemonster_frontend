@@ -15,6 +15,10 @@ import {useEffect, useState} from 'react';
  * visibly on the way back to the top, where content was pushed down as the bar
  * re-expanded and then appeared to scroll up again.
  *
+ * A jump from a sticky bar (use-section-in-view.js sets data-section-jump)
+ * always counts as scrolling down. Going up, the header would otherwise slide
+ * in where the bar was, under the pointer that just clicked it.
+ *
  * One detail that stops this flickering: `lastY` only advances once a move
  * exceeds `delta`. Comparing against the previous frame instead would let
  * sub-pixel jitter and trackpad noise read as direction changes; this way a
@@ -50,6 +54,8 @@ export function useHeaderScroll({hideAt = 160, delta = 4} = {}) {
           // Near the top the header is always available, whatever the
           // direction — otherwise it stays hidden through the first screenful.
           hidden = false;
+        } else if ('sectionJump' in document.documentElement.dataset) {
+          hidden = true;
         } else if (dy > delta) {
           hidden = true;
         } else if (dy < -delta) {

@@ -3,6 +3,7 @@ import {Aside} from '~/components/Aside';
 import CartDrawer from '~/components/cart/CartDrawer';
 import {useReveal} from '~/lib/use-reveal';
 import {useHashScroll} from '~/lib/use-hash-scroll';
+import {usePagingKeys} from '~/lib/use-paging-keys';
 import PageWatermark from '~/components/cms/PageWatermark';
 import {strapiMedia} from '~/lib/strapi-media';
 import {Footer} from '~/components/Footer';
@@ -31,6 +32,8 @@ export function PageLayout({
   useReveal();
   // Lands /page#module-id URLs on that module once the page has settled.
   useHashScroll();
+  // Page Down, Page Up and Space allow for the header and sticky bars.
+  usePagingKeys();
   return (
     <Aside.Provider>
       {/*

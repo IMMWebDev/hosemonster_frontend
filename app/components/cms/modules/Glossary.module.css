@@ -130,7 +130,7 @@
  * phone, where a tapped letter counts as hovered until the next tap: either
  * would leave it filled in once the reader has moved on. */
 @media (hover: hover) and (min-width: 700px) {
-  .letterItem a.letter:hover:not([aria-current], [data-clicked]) {
+  .bar:not([data-clicked]) .letterItem a.letter:hover {
     background: var(--color-text);
     color: var(--color-text-inverse);
   }

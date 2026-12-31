@@ -190,7 +190,7 @@ function uncoverTarget(target) {
 export const SETTLE_MS = 3000;
 
 /** The visitor taking over. Not `scroll` — this hook's own scrolling fires that. */
-export const STOP_EVENTS = /** @type {const} */ ([
+const STOP_EVENTS = /** @type {const} */ ([
   'wheel',
   'touchstart',
   'pointerdown',
